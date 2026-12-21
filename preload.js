@@ -1,0 +1,33 @@
+'use strict';
+const { contextBridge, ipcRenderer } = require('electron');
+contextBridge.exposeInMainWorld('appBridge', {
+  isApp: true,
+  minimize: () => ipcRenderer.send('win:minimize'),
+  maximize: () => ipcRenderer.send('win:maximize'),
+  close: () => ipcRenderer.send('win:close'),
+  openTV: theme => ipcRenderer.send('app:tv', theme),
+  openHelp: (theme, topic) => ipcRenderer.send('app:help', theme, topic),
+  serverInfo: () => ipcRenderer.invoke('app:server-info'),
+  setServer: s => ipcRenderer.invoke('app:set-server', s),
+  retry: () => ipcRenderer.send('app:retry'),
+  quit: () => ipcRenderer.send('app:quit'),
+  updateCheck: () => ipcRenderer.invoke('update:check'),
+  setTrayClose: on => ipcRenderer.invoke('tray:set', !!on),
+  serversList: () => ipcRenderer.invoke('servers:list'),
+  serversRemember: info => ipcRenderer.invoke('servers:remember', info),
+  serversRemove: url => ipcRenderer.invoke('servers:remove', url),
+  duckGet: () => ipcRenderer.invoke('duck:get'),
+  duckSet: (d, t) => ipcRenderer.invoke('duck:set', d, t),
+  duckClear: () => ipcRenderer.invoke('duck:clear'),
+  duckOpen: () => ipcRenderer.invoke('duck:open'),
+  onDuck: cb => ipcRenderer.on('duck:state', (e, st) => cb(st)),
+  onScrSources: cb => ipcRenderer.on('scr:sources', (e, l) => cb(l)),
+  scrPick: (id, audio) => ipcRenderer.send('scr:pick', id, !!audio),
+  popFit: (w, h) => ipcRenderer.send('pop:fit', w, h),
+  // Games (EmulatorJS) window
+  openGame: (theme, join) => ipcRenderer.send('app:game', theme, join),
+  gameToGame: msg => ipcRenderer.send('game:to-game', msg),
+  onGameMsg: cb => ipcRenderer.on('game:to-chat', (e, m) => cb(m)),
+  onGameClosed: cb => ipcRenderer.on('game:closed', () => cb()),
+  onTV: cb => ipcRenderer.on('tv:activity', (e, i) => cb(i)),
+});

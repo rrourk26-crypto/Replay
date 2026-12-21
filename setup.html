@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Retro Chat Rooms - Server</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<style>
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body { font: 14px/1.4 "gg sans","Noto Sans","Segoe UI","Helvetica Neue",Helvetica,Arial,sans-serif; background: #313338; color: #dbdee1; display: flex; align-items: center; justify-content: center; }
+  .card { width: 100%; padding: 22px 26px; }
+  h2 { margin: 0 0 4px; font-size: 20px; color: #f2f3f5; }
+  .sub { color: #b5bac1; margin-bottom: 14px; }
+  label.opt { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border-radius: 6px; cursor: pointer; background: #2b2d31; border: 1px solid transparent; margin-bottom: 8px; }
+  label.opt:hover { background: #35373c; }
+  label.opt.on { border-color: #5865f2; background: #2e3035; }
+  label.opt input[type=radio] { margin-top: 3px; accent-color: #5865f2; }
+  .t { font-weight: 600; color: #f2f3f5; }
+  .small { font-size: 12px; color: #b5bac1; margin-top: 4px; }
+  .addrs { margin-top: 8px; display: flex; flex-direction: column; gap: 4px; }
+  .addr { display: flex; align-items: center; gap: 8px; background: #1e1f22; border-radius: 4px; padding: 5px 6px 5px 10px; font: 12px Consolas, "Courier New", monospace; color: #dbdee1; }
+  .addr span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .addr small { font: 11px "Segoe UI", Arial, sans-serif; color: #949ba4; }
+  .addr button { padding: 2px 9px; font-size: 11px; }
+  input[type=text] { width: 100%; margin-top: 8px; padding: 10px; border: 0; border-radius: 4px; background: #1e1f22; color: #dbdee1; font: 14px inherit; outline: none; }
+  input[type=text]:focus { box-shadow: 0 0 0 2px #5865f2; }
+  #err { color: #f23f42; min-height: 18px; margin-top: 6px; font-size: 13px; }
+  .foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 10px; align-items: center; }
+  .foot .small { margin: 0 auto 0 0; }
+  button { font: 600 14px "gg sans","Noto Sans","Segoe UI",Arial,sans-serif; padding: 8px 18px; border: 0; border-radius: 4px; background: #4e5058; color: #fff; cursor: pointer; }
+  button:hover { background: #6d6f78; } button:disabled { opacity: .6; cursor: default; }
+  button.pri { background: #5865f2; } button.pri:hover { background: #4752c4; }
+</style></head>
+<body>
+<div class="card">
+  <h2>Welcome to Retro Chat Rooms</h2>
+  <div class="sub">Do you want to run your own chat, or join one that someone else is running?</div>
+
+  <label class="opt on" id="oh">
+    <input type="radio" name="m" id="host" checked>
+    <div style="flex:1;min-width:0">
+      <div class="t">Host the chat on this computer</div>
+      <div class="small">Your friends will use these addresses to join, in a browser or in this app. Send them the one that fits:</div>
+      <div class="addrs" id="addrs"></div>
+      <div style="display:flex;gap:10px;margin-top:10px;align-items:flex-end" onclick="event.stopPropagation()">
+        <label style="flex:0 0 100px"><span class="small" style="display:block;margin:0 0 3px">Port</span><input type="text" id="port" inputmode="numeric" maxlength="5" style="margin:0"></label>
+        <label style="flex:1"><span class="small" style="display:block;margin:0 0 3px">Chat name (optional)</span><input type="text" id="cname" maxlength="40" placeholder="Chat" style="margin:0"></label>
+      </div>
+      <div class="small" id="hnote"></div>
+    </div>
+  </label>
+
+  <label class="opt" id="oj">
+    <input type="radio" name="m" id="join">
+    <div style="flex:1;min-width:0">
+      <div class="t">Join a chat server on the internet</div>
+      <input type="text" id="url" placeholder="http://example.com:3000  or  https://chat.example.com" spellcheck="false">
+      <div class="small">Paste the address your host gave you. Cameras and microphones work on it inside this app.</div>
+    </div>
+  </label>
+
+  <div id="err"></div>
+  <div class="foot">
+    <div class="small">You can change this later in Chat &gt; Server…</div>
+    <button id="quit">Cancel</button>
+    <button class="pri" id="ok">OK</button>
+  </div>
+</div>
+<script>
+  const $ = id => document.getElementById(id);
+  const sync = () => { $('oh').classList.toggle('on', $('host').checked); $('oj').classList.toggle('on', $('join').checked); };
+  $('host').onchange = $('join').onchange = sync;
+  $('url').addEventListener('focus', () => { $('join').checked = true; sync(); });
+
+  setupBridge.info().then(i => {
+    const box = $('addrs'); $('port').value = i.port;
+    const draw = () => {
+      box.textContent = '';
+      const p = parseInt($('port').value) || i.port;
+      const rows = [['http://localhost:' + p, 'this computer only']].concat(i.ips.map(ip => ['http://' + ip + ':' + p, 'same Wi-Fi / network']));
+      rows.forEach(([u, note]) => {
+        const d = document.createElement('div'); d.className = 'addr';
+        const s = document.createElement('span'); s.textContent = u;
+        const n = document.createElement('small'); n.textContent = note;
+        const b = document.createElement('button'); b.textContent = 'Copy';
+        b.onclick = e => { e.preventDefault(); e.stopPropagation(); navigator.clipboard.writeText(u).then(() => { b.textContent = 'Copied'; setTimeout(() => b.textContent = 'Copy', 1200); }).catch(() => {}); };
+        d.append(s, n, b); box.append(d);
+      });
+      $('hnote').textContent = 'Without the public link, people over the internet need you to forward port ' + p + ' on your router. In a browser, cameras and mics need an https address (the public link is https); people using this app are fine on plain http.';
+    };
+    $('port').addEventListener('input', draw); draw();
+  }).catch(() => {});
+
+  $('quit').onclick = () => setupBridge.quit();
+  $('ok').onclick = async () => {
+    $('err').textContent = '';
+    const mode = $('join').checked ? 'join' : 'host';
+    $('ok').disabled = true;
+    const r = await setupBridge.choose({ mode, url: $('url').value, port: $('port').value.trim(), name: $('cname').value });
+    if (!r.ok) { $('err').textContent = r.error; $('ok').disabled = false; }
+    else $('ok').textContent = 'Starting…';
+  };
+  $('url').addEventListener('keydown', e => { if (e.key === 'Enter') $('ok').click(); });
+</script>
+</body></html>

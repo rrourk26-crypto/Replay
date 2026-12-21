@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Chat</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body { font: 14px/1.375 "gg sans","Noto Sans","Segoe UI","Helvetica Neue",Helvetica,Arial,sans-serif; background: #fff; color: #313338; display: flex; flex-direction: column; }
+  #tb { background: #e3e5e8; color: #5c5e66; font-weight: 600; font-size: 12px; padding: 0 8px 0 12px; height: 28px; align-items: center; display: flex; -webkit-app-region: drag; }
+  #tb span { margin-left: auto; cursor: pointer; padding: 2px 9px; border-radius: 4px; -webkit-app-region: no-drag; }
+  #tb span:hover { background: #da373c; color: #fff; }
+  main { padding: 24px; max-width: 520px; margin: auto; display: flex; flex-direction: column; gap: 10px; }
+  h2 { margin: 0; color: #060607; } .small { font-size: 12px; color: #5c5e66; word-break: break-all; }
+  input[type=text] { padding: 10px; border: 0; border-radius: 4px; background: #ebedef; color: #313338; font: 14px inherit; outline: none; }
+  input[type=text]:focus { box-shadow: 0 0 0 2px #5865f2; }
+  button { font: 600 14px "gg sans","Noto Sans","Segoe UI",Arial,sans-serif; padding: 8px 16px; border: 0; border-radius: 4px; background: #4e5058; color: #fff; cursor: pointer; }
+  button:hover { background: #6d6f78; }
+  button.pri { background: #5865f2; } button.pri:hover { background: #4752c4; }
+  .row { display: flex; gap: 8px; } #err { color: #da373c; min-height: 16px; }
+  hr { border: 0; border-top: 1px solid #e1e2e4; }
+</style></head>
+<body>
+<div id="tb">Chat <span id="x" title="Close">✕</span></div>
+<main>
+  <h2>Can't reach the chat server</h2>
+  <div class="small" id="addr"></div>
+  <div>Check your internet connection and that the host's chat is running, then try again.</div>
+  <div class="row"><button class="pri" id="retry">Try again</button><button id="host">Host my own chat instead</button></div>
+  <hr style="width:100%">
+  <b>Join a different server</b>
+  <input type="text" id="url" placeholder="http://example.com:3000 or https://chat.example.com">
+  <div id="err"></div>
+  <div class="row"><button id="join">Save and restart</button></div>
+</main>
+<script>
+  const q = new URLSearchParams(location.search), $ = id => document.getElementById(id);
+  $('addr').textContent = (q.get('url') || '') + (q.get('why') ? '  (' + q.get('why') + ')' : '');
+  $('url').value = q.get('url') || '';
+  const go = async s => { const r = await appBridge.setServer(s); if (!r.ok) $('err').textContent = r.error; };
+  $('x').onclick = () => appBridge.close();
+  $('retry').onclick = () => appBridge.retry();
+  $('host').onclick = () => go({ mode: 'host' });
+  $('join').onclick = () => go({ mode: 'join', url: $('url').value });
+</script>
+</body></html>

@@ -1,0 +1,66 @@
+{
+  "name": "retro-chat-rooms",
+  "version": "2.43.0",
+  "description": "Yahoo-style chat rooms - desktop app that hosts (or joins) an online chat, with an Archive TV pop-up",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "server": "node server.js",
+    "dist": "electron-builder --win",
+    "users": "node manage-users.js"
+  },
+  "dependencies": {
+    "ws": "^8.23.2"
+  },
+  "devDependencies": {
+    "electron": "^45.7.0",
+    "electron-builder": "^26.0.0"
+  },
+  "author": "",
+  "build": {
+    "appId": "com.retro.chatrooms",
+    "productName": "Retro Chat Rooms",
+    "files": [
+      "main.js",
+      "preload.js",
+      "server.js",
+      "manage-users.js",
+      "db.js",
+      "profiles.js",
+      "extras.js",
+      "index.html",
+      "games.js",
+      "ai.js",
+      "duckdns.js",
+      "updater.js",
+      "duck-preload.js",
+      "aiui.js",
+      "tv.html",
+      "help.html",
+      "emulatorjs/**",
+      "game-preload.js",
+      "game.html",
+      "offline.html",
+      "setup.html",
+      "tv-preload.js",
+      "setup-preload.js",
+      "defaultServer.json",
+      "assets/**",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        "portable",
+        "nsis"
+      ],
+      "icon": "assets/icon.png"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true
+    }
+  },
+  "engines": {
+    "node": ">=22.5"
+  }
+}

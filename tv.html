@@ -1,0 +1,1249 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Archive TV</title>
+<script>(function(){var t=null;try{t=new URLSearchParams(location.search).get("theme")||localStorage.getItem("atvTheme")}catch(e){}document.documentElement.setAttribute("data-theme",t==="dark"?"dark":"light")})()</script>
+<style>
+:root{color-scheme:dark;--bg:#0a0c14;--card:#141826;--card2:#1c2336;--line:#262d44;--text:#f4f6fb;--muted:#8d97b3;--accent:#ffc83d;--live:#ff3b4e;--blue:#4b7bff;
+ --hdr:calc(52px + env(safe-area-inset-top));--nav:calc(58px + env(safe-area-inset-bottom));--chw:84px}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--text);font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+body{padding-bottom:var(--nav)}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;padding:0;text-align:left}
+header{position:sticky;top:0;z-index:40;height:var(--hdr);display:flex;align-items:flex-end;justify-content:space-between;gap:12px;padding:0 16px 10px;background:rgba(10,12,20,.92);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:10px;min-width:0}
+.ch{background:linear-gradient(135deg,var(--blue),#8a4bff);border-radius:9px;padding:4px 9px;font-weight:800;font-size:.9rem;letter-spacing:.02em}
+.name{font-weight:700;letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.clock{font-variant-numeric:tabular-nums;color:var(--muted);font-size:.9rem;white-space:nowrap}
+.view{display:none;max-width:1100px;margin:0 auto;padding:14px 16px}
+.view.on{display:block}
+#v-live{max-width:none;padding:0}
+#v-live.on{display:flex;flex-direction:column;height:calc(100vh - var(--hdr) - var(--nav));height:calc(100dvh - var(--hdr) - var(--nav))}
+
+.stagewrap{background:#000;flex:none}
+.stage{position:relative;width:min(100%,calc(40vh*1.7778));width:min(100%,calc(40dvh*1.7778));margin:0 auto;aspect-ratio:16/9;background:#000}
+video{width:100%;height:100%;display:block;background:#000;object-fit:contain}
+.bug{position:absolute;top:10px;left:10px;pointer-events:none}
+.badge{background:var(--live);color:#fff;font-weight:800;font-size:.68rem;letter-spacing:.08em;padding:3px 8px;border-radius:6px;display:inline-flex;align-items:center;gap:5px}
+.badge.off{background:#555}
+.badge:before{content:"";width:6px;height:6px;border-radius:50%;background:#fff;animation:pulse 1.4s infinite}
+.badge.off:before{animation:none;opacity:.5}
+@keyframes pulse{50%{opacity:.25}}
+.overlay{position:absolute;inset:0;display:none;place-items:center;background:rgba(0,0,0,.55);z-index:3}
+.overlay.on{display:grid}
+.big{width:70px;height:70px;border-radius:50%;background:var(--accent);display:grid;place-items:center;position:relative}
+.big:after{content:"";border-left:22px solid #1a1300;border-top:13px solid transparent;border-bottom:13px solid transparent;margin-left:5px}
+.unmute{position:absolute;right:10px;top:10px;z-index:4;background:rgba(0,0,0,.72);border:1px solid #fff4;border-radius:999px;padding:6px 12px;font-size:.8rem;display:none}
+.unmute.on{display:block}
+
+.info{flex:none;display:flex;align-items:center;gap:12px;padding:10px 14px;background:var(--card);border-bottom:1px solid var(--line)}
+.logo{flex:none;width:46px;height:46px;border-radius:11px;display:grid;place-items:center;font-weight:800;font-size:1.15rem;background:hsl(var(--h,220) 60% 32%);border:1px solid hsl(var(--h,220) 70% 50%)}
+.itx{min-width:0;flex:1}
+.it{font-weight:700;font-size:1.02rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.is{color:var(--muted);font-size:.8rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.is b{color:var(--accent);font-weight:600}
+.ctl{display:flex;gap:6px;flex:none}
+.ctl button{width:38px;height:38px;border-radius:50%;background:var(--card2);border:1px solid var(--line);display:grid;place-items:center;font-size:.95rem;text-align:center}
+.ctl button.on{color:var(--accent);border-color:var(--accent)}
+
+.bar{flex:none;display:flex;gap:8px;padding:8px 12px;overflow-x:auto;scrollbar-width:none;background:var(--bg)}
+.bar::-webkit-scrollbar{display:none}
+.chip{flex:none;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:6px 13px;font-size:.82rem;white-space:nowrap;text-align:center}
+.chip.on{background:var(--text);color:#0a0c14;border-color:var(--text);font-weight:700}
+.chip.live{background:var(--live);border-color:var(--live);color:#fff;font-weight:700}
+
+.epg{flex:1;min-height:0;overflow:auto;position:relative;-webkit-overflow-scrolling:touch;border-top:1px solid var(--line)}
+.epg-in{position:relative;width:calc(var(--chw) + var(--tw,4800px));min-height:100%}
+.ep-time{position:sticky;top:0;z-index:6;display:flex;height:30px;background:var(--bg);border-bottom:1px solid var(--line)}
+.corner{position:sticky;left:0;z-index:7;width:var(--chw);flex:none;background:var(--bg)}
+.ticks{position:relative;height:30px;flex:none;width:var(--tw)}
+.tick{position:absolute;top:0;height:30px;line-height:30px;padding-left:8px;font-size:.76rem;color:var(--muted);border-left:1px solid var(--line);white-space:nowrap}
+.chrow{display:flex;height:58px;border-bottom:1px solid var(--line)}
+.chcell{position:sticky;left:0;z-index:5;width:var(--chw);flex:none;background:var(--card);border-left:3px solid hsl(var(--h) 70% 55%);border-right:1px solid var(--line);padding:6px 8px;display:flex;flex-direction:column;justify-content:center;gap:1px}
+.chrow.tuned .chcell{background:#2a2410}
+.cn{font-weight:800;font-size:.85rem;color:var(--accent)}
+.cm{font-size:.7rem;line-height:1.2;color:var(--text);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.progs{position:relative;flex:none;width:var(--tw)}
+.prog{position:absolute;top:4px;bottom:4px;min-width:0;border-radius:7px;background:var(--card2);border:1px solid var(--line);padding:5px 7px;overflow:hidden;display:flex;flex-direction:column;justify-content:center}
+.prog .pt{font-weight:650;font-size:.82rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.prog .ps{font-size:.7rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.prog.now{background:linear-gradient(180deg,#2b3350,#1f2640);border-color:#4b5a8c}
+.prog.now:after{content:"";position:absolute;left:0;bottom:0;height:3px;width:var(--p,0%);background:var(--live)}
+.chrow.tuned .prog.now{border-color:var(--accent)}
+.nowline{position:absolute;top:0;bottom:0;width:2px;background:var(--live);z-index:4;pointer-events:none}
+.nochan{color:var(--muted);padding:30px 16px;text-align:center}
+
+input[type=search]{width:100%;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;outline:none;margin-bottom:10px}
+input[type=search]:focus{border-color:var(--blue)}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:2px 0 10px;scrollbar-width:none;position:sticky;top:var(--hdr);background:var(--bg);z-index:5}
+.chips::-webkit-scrollbar{display:none}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}
+.ep{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.ep.active{border-color:var(--accent)}
+.ep .n{color:var(--accent);font-size:.75rem;font-weight:700}
+.ep .tt{font-weight:600;margin-top:2px}
+.meta{color:var(--muted);font-size:.85rem}
+.empty{color:var(--muted);text-align:center;padding:30px 10px;grid-column:1/-1}
+nav{position:fixed;left:0;right:0;bottom:0;z-index:50;height:var(--nav);display:flex;background:rgba(10,12,20,.95);backdrop-filter:blur(14px);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;color:var(--muted);font-size:.72rem;font-weight:600;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;text-align:center}
+nav button.on{color:var(--accent)}
+nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.toast{position:fixed;left:50%;bottom:calc(var(--nav) + 14px);transform:translateX(-50%);background:#000d;border:1px solid var(--line);padding:9px 16px;border-radius:999px;font-size:.85rem;z-index:60;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90vw;text-align:center}
+.toast.on{opacity:1}
+/* Expandable TV guide with floating video */
+#v-live.guide-expanded{position:relative}
+#v-live.guide-expanded .bar,#v-live.guide-expanded .info{display:none}
+#v-live.guide-expanded .epg{position:fixed;z-index:65;left:0;right:0;top:var(--hdr);bottom:var(--nav);height:auto;background:var(--bg);border-top:0}
+#v-live.guide-expanded .stagewrap{position:fixed;z-index:75;right:14px;bottom:calc(var(--nav) + 14px);width:min(34vw,340px);min-width:190px;padding:0;border:2px solid var(--accent);border-radius:12px;overflow:hidden;box-shadow:0 10px 40px #000c}
+#v-live.guide-expanded .stage{width:100%;max-width:none;aspect-ratio:16/9}
+#v-live.guide-expanded video{object-fit:contain}
+#v-live.guide-expanded .bug{top:5px;left:6px}
+#v-live.guide-expanded .badge{font-size:.58rem;padding:2px 6px}
+#v-live.guide-expanded .ep-time .corner{display:flex;align-items:center;justify-content:center;padding:4px}
+.guide-close{width:100%;height:100%;min-height:30px;border-radius:7px;background:var(--accent);color:#17120a;font-size:.72rem;font-weight:800;text-align:center;white-space:nowrap}
+#v-live.guide-expanded .epg-in{min-height:100%}
+@media(max-width:600px){#v-live.guide-expanded .stagewrap{right:10px;bottom:calc(var(--nav) + 10px);width:44vw;min-width:150px}}
+@media(min-width:700px){:root{--chw:130px}.cm{font-size:.78rem}}
+
+/* Independent video window */
+#v-live.video-popped .stagewrap{display:none}
+#v-live.guide-expanded .ep-time .corner{display:flex;flex-direction:column;align-items:stretch;justify-content:center;gap:4px;padding:4px}
+#v-live.guide-expanded .ep-time .corner .guide-close{flex:1}
+#v-live.guide-expanded .ep-time .corner .guide-pop{flex:1;width:100%;border-radius:7px;background:#202a43;color:var(--text);border:1px solid var(--line);font-size:.68rem;font-weight:750;text-align:center;white-space:nowrap}
+/* v11 modern/mobile pass */
+:root{--bg:#07090f;--card:#10141f;--card2:#171d2e;--line:#212940;--radius:14px;--accent:#ffcf4a}
+html,body{-webkit-text-size-adjust:100%;overscroll-behavior:none}
+header{padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right))}
+.ch{border-radius:8px}
+button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.info{padding:12px max(14px,env(safe-area-inset-left));border-bottom:1px solid var(--line)}
+.ctl button{width:44px;height:44px;transition:transform .1s,background .15s}
+.ctl button:active,.chip:active,.ep:active,.prog:active{transform:scale(.96)}
+.chip{padding:9px 15px;min-height:38px}
+.prog{border-radius:10px;transition:background .15s}
+.prog.pad{display:none}
+.chcell{border-radius:0}
+.ep{border-radius:var(--radius);transition:border-color .15s,background .15s}
+.ep:hover{background:var(--card2)}
+.slate{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;padding:16px;background:radial-gradient(circle at 50% 40%,#1b2340,#05070c);z-index:2}
+.slate.on{display:flex}
+.slate b{font-size:1.05rem}.slate span{color:var(--muted);font-size:.85rem}
+.adbar{position:absolute;top:42px;left:10px;right:10px;display:none;align-items:center;gap:8px;z-index:4;pointer-events:none;font-size:.78rem}
+.adbar.on{display:flex}
+.adbar>*{background:rgba(0,0,0,.72);border:1px solid #fff3;border-radius:999px;padding:4px 10px;white-space:nowrap}
+.adbar .tag{background:var(--accent);color:#1a1300;border-color:var(--accent);font-weight:800;letter-spacing:.06em}
+.adbar #adT{overflow:hidden;text-overflow:ellipsis;min-width:0;flex:0 1 auto}
+.adbar #adC{font-variant-numeric:tabular-nums;color:var(--accent)}
+.cnt{font-size:2.2rem;font-weight:800;font-variant-numeric:tabular-nums;color:var(--accent);margin-top:4px}
+@media(min-width:900px){
+ .stage{width:min(100%,calc(52dvh*1.7778))}
+ .grid{grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}
+}
+@media(max-width:520px){.clock{font-size:.82rem}.is{font-size:.78rem}.logo{width:42px;height:42px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* ===== v12 theme & layout pass ===== */
+:root{--bg:#06080d;--card:#0e1320;--card2:#151c2f;--line:#1f2840;--accent:#ffb938;--accent2:#ff7a45;--live:#ff3b4e;--radius:16px;--chw:76px;--glass:rgba(10,13,22,.78)}
+body{background:radial-gradient(1200px 500px at 15% -10%,#1a1f3d 0,transparent 60%),radial-gradient(900px 500px at 100% 0,#2a1530 0,transparent 55%),var(--bg);background-attachment:fixed;font-family:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;letter-spacing:.005em}
+header{background:var(--glass);backdrop-filter:blur(18px) saturate(1.4);-webkit-backdrop-filter:blur(18px) saturate(1.4);border-bottom:1px solid #ffffff10}
+.ch{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#1a1100;border-radius:9px;padding:4px 9px;box-shadow:0 4px 18px #ff7a4533}
+.name{font-size:1.02rem;font-weight:800;letter-spacing:-.03em}
+.clock{background:#ffffff0d;border:1px solid #ffffff12;border-radius:999px;padding:5px 12px;color:var(--text);font-weight:600}
+nav{left:50%;right:auto;transform:translateX(-50%);width:min(100%,520px);background:var(--glass);backdrop-filter:blur(18px) saturate(1.4);-webkit-backdrop-filter:blur(18px) saturate(1.4);border:1px solid #ffffff12;border-bottom:0;border-radius:20px 20px 0 0;padding:0 8px env(safe-area-inset-bottom)}
+nav button{position:relative;font-size:.74rem;letter-spacing:.02em;transition:color .15s}
+nav button.on:before{content:"";position:absolute;top:0;width:34px;height:3px;border-radius:0 0 4px 4px;background:linear-gradient(90deg,var(--accent),var(--accent2))}
+.stagewrap{background:#000}
+.stage{box-shadow:0 20px 60px #000a}
+.info{background:linear-gradient(180deg,#121830,#0d1220);border-bottom:1px solid #ffffff0c;gap:14px}
+.logo{border-radius:14px;width:50px;height:50px;background:linear-gradient(145deg,hsl(var(--h,220) 65% 38%),hsl(calc(var(--h,220) + 40) 60% 22%));border:1px solid hsl(var(--h,220) 80% 60% / .6);box-shadow:0 6px 20px hsl(var(--h,220) 70% 40% / .35)}
+.it{font-size:1.08rem;letter-spacing:-.015em}
+.is b{color:var(--accent)}
+.ctl button{background:#ffffff0a;border:1px solid #ffffff14}
+.ctl button:hover{background:#ffffff16}
+.ctl button.on{color:var(--accent);border-color:var(--accent);background:#ffb93814}
+.bar{background:transparent;padding:10px 12px}
+.chip{background:#ffffff08;border:1px solid #ffffff14;border-radius:999px;font-weight:600;transition:background .15s,border-color .15s,transform .1s}
+.chip:hover{background:#ffffff14}
+.chip.on{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#1a1100;border-color:transparent}
+.chip.live{background:var(--live);border-color:var(--live);color:#fff}
+/* guide */
+.epg{border:1px solid #ffffff0d;border-radius:16px 16px 0 0;background:#080b14cc;margin:0 8px}
+#v-live.guide-expanded .epg{margin:0;border-radius:0;border:0}
+.ep-time{background:#0a0e18f2;backdrop-filter:blur(8px)}
+.corner{background:#0a0e18}
+.tick{border-left:1px solid #ffffff12;font-weight:600;letter-spacing:.02em}
+.chrow{border-bottom:1px solid #ffffff08;height:60px}
+.chcell{background:linear-gradient(90deg,hsl(var(--h) 55% 16%),#0d1220 85%);border-left:3px solid hsl(var(--h) 80% 60%);border-right:1px solid #ffffff10}
+.chrow.tuned .chcell{background:linear-gradient(90deg,#4a3410,#1e1608 90%)}
+.cn{display:inline-flex;align-items:center;gap:4px;font-size:.9rem;color:hsl(var(--h) 90% 75%);font-variant-numeric:tabular-nums}
+.chrow.tuned .cn{color:var(--accent)}
+.cm{color:#e6e9f4;font-weight:600}
+.prog{background:linear-gradient(180deg,#171e32,#121829);border:1px solid #ffffff0f;border-left:3px solid hsl(var(--h,220) 60% 45% / .7)}
+.prog:hover{background:#1e2742}
+.prog.now{background:linear-gradient(180deg,hsl(var(--h,220) 35% 24%),hsl(var(--h,220) 35% 15%));border-color:hsl(var(--h,220) 60% 55% / .55);border-left-color:hsl(var(--h,220) 90% 65%)}
+.prog.now:after{background:linear-gradient(90deg,var(--live),var(--accent2));border-radius:0 3px 0 0}
+.prog .pt{font-weight:700}
+.chrow.tuned .prog.now{border-color:var(--accent);border-left-color:var(--accent)}
+.nowline{width:2px;background:linear-gradient(180deg,var(--live),#ff3b4e00 95%);box-shadow:0 0 12px #ff3b4e99}
+/* on demand */
+#v-lib{padding-top:16px}
+input[type=search]{background:#ffffff09 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%238d97b3' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='M20 20l-3.5-3.5'/%3E%3C/svg%3E") no-repeat 14px center;padding:14px 16px 14px 44px;border-radius:999px;border:1px solid #ffffff14}
+input[type=search]:focus{border-color:var(--accent);box-shadow:0 0 0 3px #ffb93822}
+.chips{background:linear-gradient(180deg,var(--bg) 70%,transparent);padding-top:6px}
+.sec{display:flex;align-items:baseline;justify-content:space-between;margin:18px 2px 10px}
+.sec h2{margin:0;font-size:1.1rem;letter-spacing:-.02em}
+.sec span{color:var(--muted);font-size:.8rem}
+.shelf{display:flex;gap:12px;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:2px 16px 6px;scroll-snap-type:x proximity}
+.shelf::-webkit-scrollbar{display:none}
+.nowcard{flex:none;width:230px;scroll-snap-align:start;border-radius:var(--radius);padding:14px;position:relative;overflow:hidden;background:linear-gradient(150deg,hsl(var(--h) 50% 22%),#0e1320 75%);border:1px solid hsl(var(--h) 60% 45% / .45);transition:transform .12s}
+.nowcard:active{transform:scale(.97)}
+.nowcard .k{font-size:.68rem;font-weight:800;letter-spacing:.08em;color:var(--live);display:flex;align-items:center;gap:5px}
+.nowcard .k:before{content:"";width:6px;height:6px;border-radius:50%;background:var(--live);animation:pulse 1.4s infinite}
+.nowcard .c{font-size:.75rem;color:hsl(var(--h) 90% 78%);font-weight:700;margin-top:8px}
+.nowcard .t{font-weight:700;margin-top:2px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:2.8em;line-height:1.4}
+.nowcard .pb{height:3px;border-radius:2px;background:#ffffff18;margin-top:10px;overflow:hidden}
+.nowcard .pb i{display:block;height:100%;background:linear-gradient(90deg,var(--live),var(--accent2))}
+.grid.shows{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.show{position:relative;aspect-ratio:4/5;border-radius:var(--radius);overflow:hidden;padding:14px;display:flex;flex-direction:column;justify-content:flex-end;background:linear-gradient(160deg,hsl(var(--h) 60% 34%),hsl(calc(var(--h) + 50) 55% 14%));border:1px solid hsl(var(--h) 70% 55% / .4);transition:transform .15s,box-shadow .15s}
+.show:hover{transform:translateY(-3px);box-shadow:0 14px 34px hsl(var(--h) 70% 30% / .45)}
+.show:active{transform:scale(.97)}
+.show .big-i{position:absolute;top:8px;right:12px;font-size:3.6rem;font-weight:900;letter-spacing:-.06em;color:#ffffff20;line-height:1}
+.show .st{font-weight:800;font-size:.98rem;line-height:1.2;letter-spacing:-.01em;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.show .sc{font-size:.74rem;color:#ffffffb0;margin-top:4px}
+.show:before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 40%,#0006)}
+.show>*{position:relative}
+.show .big-i{position:absolute}
+.ep{background:linear-gradient(180deg,#121829,#0e1320);border:1px solid #ffffff0f;border-left:3px solid hsl(var(--h,40) 80% 60%)}
+.ep .n{color:hsl(var(--h,40) 90% 72%)}
+.ep.active{border-color:var(--accent);background:#2a1f0a}
+.back{display:inline-flex;align-items:center;gap:6px;color:var(--accent);font-weight:700;font-size:.85rem;margin:0 0 6px}
+.toast{background:var(--glass);backdrop-filter:blur(14px);border:1px solid #ffffff1a}
+/* desktop: player + info side by side */
+@media(min-width:1000px){
+ :root{--chw:150px}
+ #v-live.on:not(.guide-expanded):not(.video-popped){display:grid;grid-template-columns:minmax(0,1fr) 360px;grid-template-rows:auto auto minmax(0,1fr);height:calc(100dvh - var(--hdr) - var(--nav));padding:0 12px}
+ #v-live.on:not(.guide-expanded):not(.video-popped) .stagewrap{grid-column:1;grid-row:1;border-radius:0 0 18px 18px;overflow:hidden;align-self:start}
+ #v-live.on:not(.guide-expanded):not(.video-popped) .stage{width:min(100%,calc(46dvh*1.7778))}
+ #v-live.on:not(.guide-expanded):not(.video-popped) .info{grid-column:2;grid-row:1;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:14px;margin:0 0 0 12px;padding:22px;border:1px solid #ffffff10;border-radius:0 0 18px 18px}
+ #v-live.on:not(.guide-expanded):not(.video-popped) .info .logo{width:64px;height:64px;font-size:1.5rem}
+ #v-live.on:not(.guide-expanded):not(.video-popped) .itx{flex:none}
+ #v-live.on:not(.guide-expanded):not(.video-popped) .it{font-size:1.35rem;white-space:normal;line-height:1.25}
+ #v-live.on:not(.guide-expanded):not(.video-popped) .is{white-space:normal}
+ #v-live.on:not(.guide-expanded):not(.video-popped) .ctl{margin-top:auto}
+ #v-live.on:not(.guide-expanded):not(.video-popped) .bar{grid-column:1/-1;grid-row:2;padding:12px 0}
+ #v-live.on:not(.guide-expanded):not(.video-popped) .epg{grid-column:1/-1;grid-row:3;margin:0}
+ .cm{font-size:.82rem}
+}
+@media(min-width:700px) and (max-width:999px){.epg{margin:0 12px}}
+
+/* ===== v13: Plex-style live TV look ===== */
+:root{--bg:#0e0e10;--panel:#181819;--card:#202022;--card2:#2a2a2d;--line:#2c2c30;--accent:#e5a00d;--accent2:#e5a00d;--text:#f2f2f3;--muted:#9a9aa2;--chw:88px;--radius:12px;--glass:rgba(14,14,16,.92)}
+body{background:var(--bg);font-family:"Inter","Helvetica Neue",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+header{background:var(--glass);border-bottom:0;align-items:center;padding-bottom:0;padding-top:env(safe-area-inset-top)}
+.brand{gap:14px}
+.name{font-size:1.45rem;font-weight:800;letter-spacing:-.05em}
+.name b{color:var(--accent)}
+.clock{background:none;border:0;color:var(--muted);padding:0}
+.searchpill,.topnav{display:none}
+.searchpill{align-items:center;gap:8px;border:1px solid #ffffff30;border-radius:999px;padding:9px 16px;font-weight:600;font-size:.9rem}
+.searchpill svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
+.topnav button{padding:9px 16px;border-radius:999px;font-weight:700;font-size:.9rem;border:1px solid transparent;color:var(--text)}
+.topnav button.on{border-color:#ffffff40}
+nav{background:var(--glass);border:0;border-top:1px solid var(--line);border-radius:0;width:100%}
+nav button.on:before{background:var(--accent)}
+.stagewrap{background:#000}
+.stage{box-shadow:none;border-radius:14px;overflow:hidden}
+.info{background:var(--panel);border:0}
+.logo{background:#2a2a2d;border:1px solid #ffffff1a;box-shadow:none;color:var(--text)}
+.kick,.desc{display:none}
+.ctl button{background:#2a2a2d;border:0}
+.ctl button.on{background:#2a2a2d;color:var(--accent)}
+#share{display:none}
+.bar{padding:10px 12px;gap:6px}
+.chip{background:transparent;border:1px solid transparent;font-weight:700;color:var(--text);padding:9px 16px}
+.chip:hover{background:#ffffff10}
+.chip.on{background:transparent;color:var(--text);border:1px solid #ffffff55}
+.chip.live{background:var(--live);border-color:var(--live)}
+/* guide */
+.epg{background:transparent;border:0;margin:0;border-radius:0}
+.ep-time{background:var(--panel);border-bottom:0;height:38px}
+.corner{background:var(--panel);display:flex;align-items:center;font-size:.95rem;font-weight:500;color:var(--text);padding-left:6px}
+.corner:before{content:"Today ⌄"}
+.corner button{display:none}
+#v-live.guide-expanded .corner:before{content:none}
+#v-live.guide-expanded .corner button{display:block}
+.ticks{height:38px}
+.tick{height:38px;line-height:38px;border-left:0;color:#c9c9cf;font-weight:600;font-size:.75rem;letter-spacing:.03em;text-transform:uppercase}
+.chrow{height:72px;border-bottom:0;padding:4px 0}
+.chcell{background:var(--card);border:0;border-left:0;border-radius:10px;margin-right:8px;left:0;align-items:center;text-align:center;justify-content:center;gap:2px;width:calc(var(--chw) - 8px);outline:2px solid transparent;outline-offset:-2px}
+.chcell:before{content:"";display:none}
+.chrow.tuned .chcell{background:var(--card);outline-color:#fff}
+.cn{color:var(--muted);font-size:.72rem;font-weight:700}
+.chrow.tuned .cn{color:var(--accent)}
+.cm{color:var(--text);font-weight:800;text-align:center;font-size:.72rem;line-height:1.15;-webkit-line-clamp:2}
+.progs{margin-left:0}
+.prog{top:4px;bottom:4px;background:var(--card);border:0;border-radius:10px;padding:8px 14px;transition:background .12s}
+.prog:hover{background:var(--card2)}
+.prog.now{background:linear-gradient(90deg,#3d3d41 var(--p,0%),var(--card) var(--p,0%));border:0}
+.prog.now:after{display:none}
+.chrow.tuned .prog.now{border:0}
+.prog .pt{font-size:.95rem;font-weight:600}
+.prog .ps{font-size:.74rem;font-weight:600;color:#b4b4bb;margin-top:2px}
+.nowline{background:#ffffff55;box-shadow:none;width:1px}
+/* on demand */
+.nowcard,.show,.ep{border-radius:12px}
+.nowcard{background:var(--card);border:0}
+.nowcard .c{color:var(--text)}
+.show{background:linear-gradient(160deg,hsl(var(--h) 28% 26%),hsl(var(--h) 22% 12%));border:0}
+.show:hover{box-shadow:0 10px 30px #0008}
+.ep{background:var(--card);border:0;border-left:3px solid hsl(var(--h,40) 45% 50%)}
+.ep.active{background:#33291a}
+input[type=search]{background-color:var(--card);border:1px solid transparent}
+.chips{background:var(--bg)}
+.chips .chip.on{background:var(--text);color:#111;border-color:var(--text)}
+@media(min-width:1000px){
+ body{background:#0a0a0b;padding-bottom:0}
+ header,#v-live,#v-lib{max-width:1536px;margin-left:auto;margin-right:auto;width:100%}
+ header{position:sticky;padding:0 62px;height:64px;background:#0a0a0b;box-sizing:border-box}
+ .searchpill,.topnav{display:flex}
+ .topnav{gap:4px}
+ nav{display:none}
+ #v-lib{background:var(--panel);padding:20px 62px 40px;min-height:calc(100dvh - 64px)}
+ #v-live.on:not(.guide-expanded):not(.video-popped){background:var(--panel);height:calc(100dvh - 64px);padding:24px 62px 0;grid-template-columns:minmax(0,660px) minmax(0,1fr);column-gap:56px;grid-template-rows:auto auto minmax(0,1fr)}
+ #v-live.on:not(.guide-expanded):not(.video-popped) .stagewrap{border-radius:14px;overflow:hidden;background:#000;align-self:start}
+ #v-live.on:not(.guide-expanded):not(.video-popped) .stage{width:100%;border-radius:0}
+ #v-live.on:not(.guide-expanded):not(.video-popped) .info{background:none;border:0;margin:0;padding:18px 0 0;border-radius:0;gap:12px;flex-direction:column;align-items:flex-start}
+ #v-live.on:not(.guide-expanded):not(.video-popped) .info .logo{display:none}
+ #v-live.on:not(.guide-expanded):not(.video-popped) .itx{display:flex;flex-direction:column;width:100%}
+ #v-live.on:not(.guide-expanded):not(.video-popped) .kick{display:block;order:0;font-size:.85rem;font-weight:700;margin-bottom:10px}
+ #v-live.on:not(.guide-expanded):not(.video-popped) #iSub{order:1;font-size:2rem;font-weight:800;color:var(--text);letter-spacing:-.025em;line-height:1.15;white-space:normal}
+ #v-live.on:not(.guide-expanded):not(.video-popped) #iTitle{order:2;font-size:1.3rem;font-weight:700;color:#d6d6da;margin-top:4px;white-space:normal}
+ #v-live.on:not(.guide-expanded):not(.video-popped) #iTime{order:3;margin-top:16px;font-size:.9rem;font-weight:600;color:var(--text);white-space:normal}
+ #v-live.on:not(.guide-expanded):not(.video-popped) .desc{display:block;order:4;margin-top:34px;font-size:.95rem;color:#d0d0d5;max-width:520px}
+ #v-live.on:not(.guide-expanded):not(.video-popped) .ctl{order:-1;margin-top:6px;gap:10px}
+ #v-live.on:not(.guide-expanded):not(.video-popped) .ctl button{width:auto;height:46px;border-radius:999px;padding:0 20px;display:inline-flex;align-items:center;gap:10px;font-weight:700;background:#2a2a2d}
+ #v-live.on:not(.guide-expanded):not(.video-popped) #chDn,#v-live.on:not(.guide-expanded):not(.video-popped) #chUp{width:46px;padding:0;justify-content:center}
+ #v-live.on:not(.guide-expanded):not(.video-popped) #share{display:inline-flex}
+ #share svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+ #fav:after{content:"Add to Favorites"}
+ #fav.on:after{content:"Favorited"}
+ #v-live.on:not(.guide-expanded):not(.video-popped) .bar{padding:20px 0 6px;gap:2px}
+ #v-live.on:not(.guide-expanded):not(.video-popped) .epg{padding-right:4px}
+ :root{--chw:100px}
+}
+@media(max-width:999px){#fav:after,#share{content:none}}
+
+/* ===== v14: show art ===== */
+.show{background:linear-gradient(160deg,hsl(var(--h) 30% 24%),hsl(var(--h) 25% 11%))}
+.show:after{content:"";position:absolute;inset:0;pointer-events:none;opacity:.5;background-size:14px 14px}
+.show[data-pat="0"]:after{background-image:radial-gradient(#ffffff22 1.2px,transparent 1.6px)}
+.show[data-pat="1"]:after{background-image:repeating-linear-gradient(45deg,#ffffff0d 0 6px,transparent 6px 14px);background-size:auto}
+.show[data-pat="2"]:after{background-image:linear-gradient(#ffffff12 1px,transparent 1px),linear-gradient(90deg,#ffffff12 1px,transparent 1px);background-size:18px 18px}
+.show[data-pat="3"]:after{background-image:repeating-radial-gradient(circle at 80% 18%,#ffffff0f 0 2px,transparent 2px 16px);background-size:auto}
+.show:before{z-index:1}
+.show>*{z-index:2}
+.show .art{position:absolute;inset:0;display:grid;place-items:center;padding-bottom:34%;color:hsl(var(--h) 70% 72%);z-index:0}
+.show .art svg{width:46%;max-width:90px;opacity:.9;filter:drop-shadow(0 4px 14px hsl(var(--h) 80% 40% / .5))}
+.show .art img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.show.has-img:after{display:none}
+.show.has-img:before{background:linear-gradient(180deg,transparent 45%,#000d 100%)}
+.show .st,.show .sc{position:relative;z-index:3;text-shadow:0 1px 8px #000a}
+
+/* ===== v15: Discord theme (light default / dark) ===== */
+:root{color-scheme:light;--bg:#ffffff;--bg3:#e3e5e8;--panel:#f2f3f5;--card:#ffffff;--card2:#ebedef;--line:#e1e2e4;--text:#313338;--muted:#5c5e66;--accent:#5865f2;--accent2:#4752c4;--live:#da373c;--glass:rgba(255,255,255,.94);--hov:rgba(127,127,127,.14);--font:"gg sans","Noto Sans","Segoe UI","Helvetica Neue",Helvetica,Arial,sans-serif}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#313338;--bg3:#1e1f22;--panel:#2b2d31;--card:#383a40;--card2:#404249;--line:#3f4147;--text:#f2f3f5;--muted:#949ba4;--live:#f23f43;--glass:rgba(49,51,56,.94)}
+html,body{background:var(--bg);color:var(--text)}
+body{font-family:var(--font);letter-spacing:0}
+::-webkit-scrollbar{width:12px;height:12px}::-webkit-scrollbar-thumb{background:var(--card2);border:3px solid transparent;background-clip:padding-box;border-radius:8px}::-webkit-scrollbar-track{background:transparent}
+header{background:var(--glass);border-bottom:1px solid var(--line)}
+.name{font-weight:800;color:var(--text)}.name b{color:var(--accent)}
+.hr{display:flex;align-items:center;gap:10px}
+.themebtn{width:34px;height:34px;border-radius:50%;background:var(--card2);color:var(--text);display:grid;place-items:center;font-size:1rem;text-align:center}
+.themebtn:hover{background:var(--hov)}
+.searchpill{border-color:var(--line);color:var(--text)}
+.topnav button{color:var(--muted)}.topnav button.on{border-color:transparent;background:var(--card2);color:var(--text)}
+nav{background:var(--glass);border-top:1px solid var(--line)}
+nav button{color:var(--muted)}nav button.on{color:var(--accent)}
+.info{background:var(--panel)}
+.logo{background:var(--card2);border:1px solid var(--line);color:var(--text)}
+.ctl button{background:var(--card2);color:var(--text)}.ctl button:hover{background:var(--hov)}.ctl button.on{background:var(--card2);color:var(--accent)}
+.chip{color:var(--text)}.chip:hover{background:var(--hov)}
+.chip.on,.chips .chip.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+.chip.live{background:var(--live);border-color:var(--live);color:#fff}
+.chips{background:var(--bg)}
+.ep-time,.corner{background:var(--panel);color:var(--text)}
+.tick{color:var(--muted)}
+.chcell{background:var(--card);border:1px solid var(--line)}
+.chrow.tuned .chcell{background:var(--card);outline-color:var(--accent)}
+.cn{color:var(--muted)}.chrow.tuned .cn{color:var(--accent)}
+.cm{color:var(--text)}
+.prog{background:var(--card);border:1px solid var(--line)}
+.prog:hover{background:var(--card2)}
+.prog.now{background:linear-gradient(90deg,rgba(88,101,242,.30) var(--p,0%),var(--card) var(--p,0%));border:1px solid var(--line)}
+.chrow.tuned .prog.now{border:1px solid var(--accent)}
+.prog .ps{color:var(--muted)}
+.nowline{background:var(--live)}
+.nowcard{background:var(--card);border:1px solid var(--line)}
+.nowcard .pb{background:var(--hov)}
+.nowcard .c{color:var(--text)}
+.show .st{color:#fff}
+.ep{background:var(--card);border:1px solid var(--line);border-left:3px solid var(--accent)}
+.ep:hover{background:var(--card2)}
+.ep .n{color:var(--accent)}
+.ep.active{background:rgba(88,101,242,.16);border-color:var(--accent)}
+input[type=search]{background-color:var(--card2);border:1px solid transparent;color:var(--text)}
+input[type=search]:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(88,101,242,.28)}
+.back{color:var(--accent)}
+.toast{background:var(--glass);color:var(--text);border:1px solid var(--line)}
+.guide-close{background:var(--accent);color:#fff}
+#v-live.guide-expanded .ep-time .corner .guide-pop{background:var(--card2);color:var(--text)}
+.big{background:var(--accent)}.big:after{border-left-color:#fff}
+.adbar .tag{background:var(--accent);color:#fff;border-color:var(--accent)}
+button:focus-visible,input:focus-visible{outline-color:var(--accent)}
+@media(min-width:1000px){
+ body{background:var(--bg3)}
+ header{background:var(--bg)}
+ #v-lib,#v-live.on:not(.guide-expanded):not(.video-popped){background:var(--panel)}
+ #v-live.on:not(.guide-expanded):not(.video-popped) #iTitle,#v-live.on:not(.guide-expanded):not(.video-popped) .desc{color:var(--muted)}
+ #v-live.on:not(.guide-expanded):not(.video-popped) .ctl button{background:var(--card2)}
+}
+</style>
+</head>
+<body>
+<header>
+ <div class="brand"><span class="name">archive<b>tv</b></span>
+  <button class="searchpill" id="hSearch" aria-label="Search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span>Search</span></button>
+  <div class="topnav"><button class="on" data-v="live">Live TV</button><button data-v="lib">On Demand</button></div></div>
+ <div class="hr"><div class="clock" id="clock">--:--</div><button class="themebtn" id="themeBtn" aria-label="Toggle light and dark mode">🌙</button></div>
+</header>
+
+<section class="view on" id="v-live">
+ <div class="stagewrap"><div class="stage">
+  <video id="player" controls playsinline preload="metadata"></video>
+  <div class="bug"><span class="badge" id="badge">LIVE</span></div>
+  <button class="unmute" id="unmute">🔊 Tap for sound</button>
+  <div class="adbar" id="adbar"><span class="tag">AD BREAK</span><span id="adT"></span><b id="adC"></b></div>
+  <div class="slate" id="slate"><span>COMMERCIAL BREAK</span><b id="slT"></b><span id="slS"></span><div class="cnt" id="slC"></div></div>
+  <div class="overlay" id="overlay"><button class="big" id="bigplay" aria-label="Play"></button></div>
+ </div></div>
+ <div class="info">
+  <div class="logo" id="iLogo">·</div>
+  <div class="itx"><div class="kick">Live TV Guide</div><div class="it" id="iTitle">Tuning in…</div><div class="is" id="iSub">Connecting to Internet Archive</div><div class="is" id="iTime"></div><div class="desc" id="iDesc"></div></div>
+  <div class="ctl"><button id="chDn" aria-label="Channel down">▼</button><button id="chUp" aria-label="Channel up">▲</button><button id="share" aria-label="Share"><svg viewBox="0 0 24 24"><path d="M12 15V3M8 7l4-4 4 4M5 12v8h14v-8"/></svg><span class="lbl">Share</span></button><button id="fav" aria-label="Favorite">☆</button></div>
+ </div>
+ <div class="bar">
+  <button class="chip live" id="backLive" hidden>● Back to live</button>
+  <button class="chip on" data-f="all">All channels</button>
+  <button class="chip" data-f="fav">★ Favorites</button>
+  <button class="chip" data-f="movies">🎬 Movie channels</button>
+  <button class="chip" id="rand">🎲 Surprise me</button>
+  <button class="chip" id="expandGuide" aria-expanded="false">⛶ Expand guide</button>
+  <button class="chip" id="popVideo">↗ Pop out video</button>
+ </div>
+ <div class="epg" id="epg"><div class="epg-in" id="epgIn"></div></div>
+</section>
+
+<section class="view" id="v-lib">
+ <input type="search" id="search" placeholder="Search shows, episodes, movies…" enterkeyhint="search" autocomplete="off">
+ <div class="chips" id="chips"></div>
+ <div id="shelf"></div>
+ <div class="meta" id="count" style="margin:2px 2px 10px"></div>
+ <div class="grid" id="eps"></div>
+</section>
+
+<nav>
+ <button class="on" data-v="live"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8M12 17v4"/></svg>Live TV</button>
+ <button data-v="lib"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>On Demand</button>
+</nav>
+<div class="toast" id="toast"></div>
+
+<script>(function(){var b=document.getElementById("themeBtn"),r=document.documentElement,m=document.querySelector('meta[name="theme-color"]');function ap(){var d=r.getAttribute("data-theme")==="dark";b.textContent=d?"\u2600\uFE0F":"\uD83C\uDF19";b.title=d?"Switch to light mode":"Switch to dark mode";if(m)m.setAttribute("content",d?"#313338":"#ffffff")}b.onclick=function(){var d=r.getAttribute("data-theme")==="dark"?"light":"dark";r.setAttribute("data-theme",d);try{localStorage.setItem("atvTheme",d)}catch(e){}ap()};ap()})()</script>
+<script>
+(()=>{
+// Each Archive.org collection becomes its own channel and On Demand category.
+const SOURCES = [
+ {id:'disney-anthology-television-series', label:'Disney Anthology', url:'https://archive.org/download/disney-anthology-television-series/'},
+ {id:'doctor-who_202210', label:'Doctor Who', url:'https://archive.org/download/doctor-who_202210/'},
+ {id:'m0nst3rs-1989-1990', label:'Monsters (1989–1990)', channel:'Monsters', url:'https://archive.org/download/m0nst3rs-1989-1990/'},
+ {id:'M0nst3r5-1988-1990-season-3', label:'Monsters Season 3', channel:'Monsters', url:'https://archive.org/download/M0nst3r5-1988-1990-season-3/'},
+ {id:'night-court-s-01-to-s09-1980s-tv-show', label:'Night Court', url:'https://archive.org/download/night-court-s-01-to-s09-1980s-tv-show/'},
+ {id:'kolchak-the-night-stalker-complete-series-1972', label:'Kolchak: The Night Stalker', url:'https://archive.org/download/kolchak-the-night-stalker-complete-series-1972/'},
+ {id:'the-outer-limits-s-1e-1-1963-colorized', label:'The Outer Limits (Season 1)', channel:'The Outer Limits', url:'https://archive.org/download/the-outer-limits-s-1e-1-1963-colorized/'},
+ {id:'the-outer-limits-s-2e-3-1964-colorized-576p-sd', label:'The Outer Limits (Season 2)', channel:'The Outer Limits', url:'https://archive.org/download/the-outer-limits-s-2e-3-1964-colorized-576p-sd/'},
+ {id:'farscape-s-01', label:'Farscape Season 1', channel:'Farscape', seasonHint:'1', url:'https://archive.org/download/farscape-s-01/'},
+ {id:'farscape-s-02', label:'Farscape Season 2', channel:'Farscape', seasonHint:'2', url:'https://archive.org/download/farscape-s-02/'},
+ {id:'farscape-s-03-', label:'Farscape Season 3', channel:'Farscape', seasonHint:'3', url:'https://archive.org/download/farscape-s-03-/'},
+ {id:'farscape-s-04', label:'Farscape Season 4', channel:'Farscape', seasonHint:'4', url:'https://archive.org/download/farscape-s-04/'},
+ {id:'tales-from-the-darkside-s01-en', label:'Tales from the Darkside Season 1', channel:'Tales from the Darkside', url:'https://archive.org/download/tales-from-the-darkside-s01-en/'},
+ {id:'tales-from-the-darkside-s02-en', label:'Tales from the Darkside Season 2', channel:'Tales from the Darkside', url:'https://archive.org/download/tales-from-the-darkside-s02-en/'},
+ {id:'the-twilight-zone-s-2-e-1-colorized-720p-hd', label:'The Twilight Zone Season 2', channel:'The Twilight Zone', url:'https://archive.org/download/the-twilight-zone-s-2-e-1-colorized-720p-hd/'},
+ {id:'twilight-zone-season-one-DVD', label:'The Twilight Zone Season 1', channel:'The Twilight Zone', url:'https://archive.org/download/twilight-zone-season-one-DVD/'},
+ {id:'knight-rider-tv-series-1982-1986-complete-series-tv-pg', label:'Knight Rider', url:'https://archive.org/download/knight-rider-tv-series-1982-1986-complete-series-tv-pg/'},
+ {id:'battlestar-galactica-complete-series-1978', label:'Battlestar Galactica (1978)', url:'https://archive.org/download/battlestar-galactica-complete-series-1978/'},
+ {id:'s-02-e-07-e-08-tha-night-the-cylons-landed', label:'Battlestar Galactica: The Night the Cylons Landed', channel:'Battlestar Galactica (1978)', url:'https://archive.org/download/s-02-e-07-e-08-tha-night-the-cylons-landed/'},
+ {id:'the-wonder-years-complete-series_202512', label:'The Wonder Years', url:'https://archive.org/download/the-wonder-years-complete-series_202512/'},
+ {id:'macgyver-collection-1985--to-1994', label:'MacGyver', url:'https://archive.org/download/macgyver-collection-1985--to-1994/'},
+ {id:'publicmovies212', label:'Public Domain Movies', channel:'Movies', url:'https://archive.org/download/publicmovies212/'},
+ {id:'movies1_202612', label:'scfi', channel:'scfi', kind:'movie', url:'https://archive.org/download/movies1_202612/'},
+ {id:'shows1', label:'My Name Is Earl Season 1', channel:'My Name Is Earl', seasonHint:'1', url:'https://archive.org/download/shows1/', pathPrefix:'My Name Is Earl/Season 1/'},
+ {id:'shows1', label:'My Name Is Earl Season 2', channel:'My Name Is Earl', seasonHint:'2', url:'https://archive.org/download/shows1/', pathPrefix:'My Name Is Earl/Season 2/'},
+ {id:'shows1', label:'My Name Is Earl Season 3', channel:'My Name Is Earl', seasonHint:'3', url:'https://archive.org/download/shows1/', pathPrefix:'My Name Is Earl/Season 3/'},
+ {id:'shows1', label:'My Name Is Earl Season 4', channel:'My Name Is Earl', seasonHint:'4', url:'https://archive.org/download/shows1/', pathPrefix:'My Name Is Earl/Season 4/'},
+ {id:'the-addams-family__season-1', label:'The Addams Family Season 1', channel:'The Addams Family', url:'https://archive.org/download/the-addams-family__season-1/'},
+ {id:'the-addams-family__season-2', label:'The Addams Family Season 2', channel:'The Addams Family', url:'https://archive.org/download/the-addams-family__season-2/'},
+ {id:'inspector-gadget-1-1', label:'Inspector Gadget', url:'https://archive.org/download/inspector-gadget-1-1/'},
+ {id:'the-real-ghostbusters', label:'The Real Ghostbusters Season 1', channel:'The Real Ghostbusters', seasonHint:'01', url:'https://archive.org/download/the-real-ghostbusters/', pathPrefix:'The Real Ghostbusters/Season 01/'},
+ {id:'the-real-ghostbusters', label:'The Real Ghostbusters Season 2', channel:'The Real Ghostbusters', seasonHint:'02', url:'https://archive.org/download/the-real-ghostbusters/', pathPrefix:'The Real Ghostbusters/Season 02/'},
+ {id:'the-real-ghostbusters', label:'The Real Ghostbusters Season 3', channel:'The Real Ghostbusters', seasonHint:'03', url:'https://archive.org/download/the-real-ghostbusters/', pathPrefix:'The Real Ghostbusters/Season 03/'},
+ {id:'the-real-ghostbusters', label:'The Real Ghostbusters Season 4', channel:'The Real Ghostbusters', seasonHint:'04', url:'https://archive.org/download/the-real-ghostbusters/', pathPrefix:'The Real Ghostbusters/Season 04/'},
+ {id:'the-real-ghostbusters', label:'The Real Ghostbusters Season 5', channel:'The Real Ghostbusters', seasonHint:'05', url:'https://archive.org/download/the-real-ghostbusters/', pathPrefix:'The Real Ghostbusters/Season 05/'},
+ {id:'the-real-ghostbusters', label:'The Real Ghostbusters Season 6', channel:'The Real Ghostbusters', seasonHint:'06', url:'https://archive.org/download/the-real-ghostbusters/', pathPrefix:'The Real Ghostbusters/Season 06/'},
+ {id:'the-real-ghostbusters', label:'The Real Ghostbusters Season 7', channel:'The Real Ghostbusters', seasonHint:'07', url:'https://archive.org/download/the-real-ghostbusters/', pathPrefix:'The Real Ghostbusters/Season 07/'},
+ {id:'avgn-full-season-archive', label:'Angry Video Game Nerd', channel:'Angry Video Game Nerd', url:'https://archive.org/download/avgn-full-season-archive/'},
+ {id:'the-smurfs-classic-720p-season-1', label:'The Smurfs Season 1', channel:'The Smurfs', seasonHint:'1', url:'https://archive.org/download/the-smurfs-classic-720p-season-1/', pathPrefix:'The Smurfs (Classic 720p Season 1)/S01/'},
+ {id:'thundercats_20250306', label:'ThunderCats', channel:'ThunderCats', url:'https://archive.org/download/thundercats_20250306/'},
+ {id:'sleeping-beauty-1959_20240121', label:'Sleeping Beauty (1959)', channel:'Movies', url:'https://archive.org/download/sleeping-beauty-1959_20240121/'},
+ {id:'star-trek-1x-01-the-cage_20231231', label:'Star Trek: The Cage', channel:'Star Trek', url:'https://archive.org/download/star-trek-1x-01-the-cage_20231231/'},
+ {id:'L_I_S', label:'Lost in Space Season 1', channel:'Lost in Space', seasonHint:'1', url:'https://archive.org/download/L_I_S/', pathPrefix:'Lost In Space - Season 01/'},
+ {id:'g.i.-joe-a-real-american-hero-sunbow-dvd-rips', label:'G.I. Joe: A Real American Hero', channel:'G.I. Joe: A Real American Hero', url:'https://archive.org/download/g.i.-joe-a-real-american-hero-sunbow-dvd-rips/'},
+ {id:'doogie-howser-m.d.-season-1-of-4-xvid-avi', label:'Doogie Howser, M.D. Season 1', channel:'Doogie Howser, M.D.', seasonHint:'1', url:'https://archive.org/download/doogie-howser-m.d.-season-1-of-4-xvid-avi/'},
+ {id:'the-1000-looney-tunes-merrie-melodies', label:'Looney Tunes & Merrie Melodies 1930', channel:'Looney Tunes & Merrie Melodies', yearHint:'1930', url:'https://archive.org/download/the-1000-looney-tunes-merrie-melodies/', pathPrefix:'1930/'},
+ {id:'the-1000-looney-tunes-merrie-melodies', label:'Looney Tunes & Merrie Melodies 1965', channel:'Looney Tunes & Merrie Melodies', yearHint:'1965', url:'https://archive.org/download/the-1000-looney-tunes-merrie-melodies/', pathPrefix:'1965/'},
+ {id:'the-1000-looney-tunes-merrie-melodies', label:'Looney Tunes & Merrie Melodies 1966', channel:'Looney Tunes & Merrie Melodies', yearHint:'1966', url:'https://archive.org/download/the-1000-looney-tunes-merrie-melodies/', pathPrefix:'1966/'},
+ {id:'the-1000-looney-tunes-merrie-melodies', label:'Looney Tunes & Merrie Melodies 1967', channel:'Looney Tunes & Merrie Melodies', yearHint:'1967', url:'https://archive.org/download/the-1000-looney-tunes-merrie-melodies/', pathPrefix:'1967/'},
+ {id:'the-1000-looney-tunes-merrie-melodies', label:'Looney Tunes & Merrie Melodies 1968', channel:'Looney Tunes & Merrie Melodies', yearHint:'1968', url:'https://archive.org/download/the-1000-looney-tunes-merrie-melodies/', pathPrefix:'1968/'},
+ {id:'the-1000-looney-tunes-merrie-melodies', label:'Looney Tunes & Merrie Melodies 1969', channel:'Looney Tunes & Merrie Melodies', yearHint:'1969', url:'https://archive.org/download/the-1000-looney-tunes-merrie-melodies/', pathPrefix:'1969/'},
+ {id:'s-01-e-05.-the-booze-hangs-high-bosko-4-hd', label:'Bosko: The Booze Hangs High', channel:'Looney Tunes & Merrie Melodies', url:'https://archive.org/download/s-01-e-05.-the-booze-hangs-high-bosko-4-hd/'},
+ {id:'twilight-zone-1985-1x-01-shatterday', label:'The Twilight Zone (1985)', channel:'The Twilight Zone (1985)', url:'https://archive.org/download/twilight-zone-1985-1x-01-shatterday/'},
+ {id:'ALF-The-Complete-Series', label:'ALF Season 1', channel:'ALF', seasonHint:'1', url:'https://archive.org/download/ALF-The-Complete-Series/', pathPrefix:'Alf/Season 01/'},
+ {id:'ALF-The-Complete-Series', label:'ALF Season 2', channel:'ALF', seasonHint:'2', url:'https://archive.org/download/ALF-The-Complete-Series/', pathPrefix:'Alf/Season 02/'},
+ {id:'ALF-The-Complete-Series', label:'ALF Season 3', channel:'ALF', seasonHint:'3', url:'https://archive.org/download/ALF-The-Complete-Series/', pathPrefix:'Alf/Season 03/'},
+ {id:'ALF-The-Complete-Series', label:'ALF Season 4', channel:'ALF', seasonHint:'4', url:'https://archive.org/download/ALF-The-Complete-Series/', pathPrefix:'Alf/Season 04/'},
+ {id:'ALF-The-Complete-Series', label:'ALF Specials', channel:'ALF', seasonHint:'Specials', url:'https://archive.org/download/ALF-The-Complete-Series/', pathPrefix:'Alf/Specials/'},
+ {id:'freddys-nightmares-complete-tv-series', label:"Freddy's Nightmares", url:'https://archive.org/download/freddys-nightmares-complete-tv-series/'},
+ {id:'the-chronicles-of-narnia-the-complete-series-1988', label:'The Chronicles of Narnia', url:'https://archive.org/download/the-chronicles-of-narnia-the-complete-series-1988/'},
+ {id:'Shogun_Miniseries', label:'Shōgun (Miniseries)', url:'https://archive.org/download/Shogun_Miniseries/'},
+ {id:'the_adventures_of_pete_and_pete', label:'The Adventures of Pete & Pete', url:'https://archive.org/download/the_adventures_of_pete_and_pete/'},
+ {id:'voyagers-complete-series-1982', label:'Voyagers!', url:'https://archive.org/download/voyagers-complete-series-1982/'},
+ {id:'Taxi1x14SugarMama', label:'Taxi', url:'https://archive.org/download/Taxi1x14SugarMama/'},
+ {id:'the-simpsons-tracey-ullman-shorts', label:'The Simpsons: Tracey Ullman Shorts', url:'https://archive.org/download/the-simpsons-tracey-ullman-shorts/'},
+ {id:'alien-nation-1989-s-01-e-01-alien-nation-the-tv-movie-ai-upscale-1440p-mister-cooper', label:'Alien Nation', url:'https://archive.org/download/alien-nation-1989-s-01-e-01-alien-nation-the-tv-movie-ai-upscale-1440p-mister-cooper/'},
+ {id:'NewhartSeries', label:'Newhart', url:'https://archive.org/download/NewhartSeries/'},
+ {id:'036mysticmanorflopgoestheweaselthelegendoflongjondvdripxvidphz', label:'Mystic Manor: Flop Goes the Weasel / The Legend of Long Jon', url:'https://archive.org/download/036mysticmanorflopgoestheweaselthelegendoflongjondvdripxvidphz/'},
+ {id:'the-super-dave-osborne-show', label:'The Super Dave Osborne Show Season 1', channel:'The Super Dave Osborne Show', seasonHint:'1', url:'https://archive.org/download/the-super-dave-osborne-show/', pathPrefix:'The Super Dave Osborne Show/The Super Dave Osborne Show - Season 1/'},
+ {id:'the-super-dave-osborne-show', label:'The Super Dave Osborne Show Season 2', channel:'The Super Dave Osborne Show', seasonHint:'2', url:'https://archive.org/download/the-super-dave-osborne-show/', pathPrefix:'The Super Dave Osborne Show/The Super Dave Osborne Show - Season 2/'},
+ {id:'jim-hensons-the-storyteller-mkv', label:"Jim Henson's The Storyteller", url:'https://archive.org/download/jim-hensons-the-storyteller-mkv/'},
+ {id:'abcliveaid1985concertpt.1', label:'Live Aid 1985', url:'https://archive.org/download/abcliveaid1985concertpt.1/'},
+ {id:'walking-with-dinosaurs', label:'Walking with Dinosaurs', url:'https://archive.org/download/walking-with-dinosaurs/'},
+ {id:'ken.-burns.-the.-civil.-war.', label:'The Civil War (Ken Burns)', url:'https://archive.org/download/ken.-burns.-the.-civil.-war./'},
+ {id:'eerie-indiana-1x-18-zombies-in-p.-j.s', label:'Eerie, Indiana', url:'https://archive.org/download/eerie-indiana-1x-18-zombies-in-p.-j.s/'},
+ {id:'muppets-tonight', label:'Muppets Tonight', url:'https://archive.org/download/muppets-tonight/'},
+ {id:'late-night-with-conan-o-brien-1998', label:'Late Night with Conan O’Brien', url:'https://archive.org/download/late-night-with-conan-o-brien-1998/'},
+ {id:'shasta_mcnasty', label:'Shasta McNasty', url:'https://archive.org/download/shasta_mcnasty/'},
+ {id:'JeffFoxworthyShow', label:'The Jeff Foxworthy Show', url:'https://archive.org/download/JeffFoxworthyShow/'},
+ {id:'tales-of-tomorrow-1951-53', label:'Tales of Tomorrow', channel:'Tales of Tomorrow', seasonHint:'1', url:'https://archive.org/download/tales-of-tomorrow-1951-53/', pathPrefix:'Tales of Tomorrow (1951 - 53)/Season 1 (1951 - 52)/'},
+ {id:'the-honeymooners-DVD', label:'The Honeymooners', url:'https://archive.org/download/the-honeymooners-DVD/'},
+ {id:'buck-rogers-s-2-episode-06-the-golden-man-3', label:'Buck Rogers', url:'https://archive.org/download/buck-rogers-s-2-episode-06-the-golden-man-3/'},
+ {id:'wkrp-s-1-e-20-young-master-carlson', label:'WKRP in Cincinnati', url:'https://archive.org/download/wkrp-s-1-e-20-young-master-carlson/'},
+ {id:'the-amazing-spider-man-complete-series-1977', label:'The Amazing Spider-Man (1977)', url:'https://archive.org/download/the-amazing-spider-man-complete-series-1977/'},
+ {id:'bbc-red-dwarf', label:'Red Dwarf', url:'https://archive.org/download/bbc-red-dwarf/'},
+ {id:'planet-of-the-apes-complete-series-1974', label:'Planet of the Apes (1974)', url:'https://archive.org/download/planet-of-the-apes-complete-series-1974/'},
+ {id:'archie-bunkers-place-complete-series', label:"Archie Bunker's Place", url:'https://archive.org/download/archie-bunkers-place-complete-series/'},
+ {id:'benson-complete-tv-series-ctv', label:'Benson', url:'https://archive.org/download/benson-complete-tv-series-ctv/'},
+ {id:'hart-to-hart-s02', label:'Hart to Hart', channel:'Hart to Hart', seasonHint:'2', url:'https://archive.org/download/hart-to-hart-s02/'},
+ {id:'the-invisible-man-the-complete-series-1975_202505', label:'The Invisible Man (1975)', url:'https://archive.org/download/the-invisible-man-the-complete-series-1975_202505/'},
+ {id:'the-fantastic-journey-1977_202504', label:'The Fantastic Journey (1977)', url:'https://archive.org/download/the-fantastic-journey-1977_202504/'},
+ {id:'LotLFullSeries', label:'Land of the Lost', url:'https://archive.org/download/LotLFullSeries/'},
+ {id:'savedbythebell_202507', label:'Good Morning, Miss Bliss', channel:'Saved by the Bell', seasonHint:'Good Morning Miss Bliss', url:'https://archive.org/download/savedbythebell_202507/', pathPrefix:'Good Morning Miss Bliss/'},
+ {id:'savedbythebell_202507', label:'Saved by the Bell Season 1', channel:'Saved by the Bell', seasonHint:'1', url:'https://archive.org/download/savedbythebell_202507/', pathPrefix:'Season 1/'},
+ {id:'savedbythebell_202507', label:'Saved by the Bell Season 2', channel:'Saved by the Bell', seasonHint:'2', url:'https://archive.org/download/savedbythebell_202507/', pathPrefix:'Season 2/'},
+ {id:'savedbythebell_202507', label:'Saved by the Bell Season 3', channel:'Saved by the Bell', seasonHint:'3', url:'https://archive.org/download/savedbythebell_202507/', pathPrefix:'Season 3/'},
+ {id:'savedbythebell_202507', label:'Saved by the Bell Season 4', channel:'Saved by the Bell', seasonHint:'4', url:'https://archive.org/download/savedbythebell_202507/', pathPrefix:'Season 4/'},
+ {id:'savedbythebell_202507', label:'Saved by the Bell: The College Years', channel:'Saved by the Bell', seasonHint:'College Years', url:'https://archive.org/download/savedbythebell_202507/', pathPrefix:'The College Years/'},
+ {id:'AllMyChildren1986Jan-dec', label:'All My Children', channel:'All My Children', url:'https://archive.org/download/AllMyChildren1986Jan-dec/'},
+ {id:'AllMyChildren1984Jul-Dec', label:'All My Children', channel:'All My Children', url:'https://archive.org/download/AllMyChildren1984Jul-Dec/'},
+ {id:'cosmos_202209', label:'Cosmos', url:'https://archive.org/download/cosmos_202209/'},
+ {id:'the-hitchhikers-guide-to-the-galaxy-complete-series-1981', label:"The Hitchhiker's Guide to the Galaxy (1981)", url:'https://archive.org/download/the-hitchhikers-guide-to-the-galaxy-complete-series-1981/'},
+ {id:'hill.-street.-blues.-s-01', label:'Hill Street Blues', channel:'Hill Street Blues', seasonHint:'1', url:'https://archive.org/download/hill.-street.-blues.-s-01/'},
+ {id:'logans-run-complete-series-1977', label:"Logan's Run (1977)", url:'https://archive.org/download/logans-run-complete-series-1977/'},
+ {id:'chips_202105', label:'CHiPs', url:'https://archive.org/download/chips_202105/'},
+ {id:'killer-klowns-from-outer-space-1988-midnite-movies-vhs-rip', label:'Killer Klowns from Outer Space (1988)', channel:'Movies', url:'https://archive.org/download/killer-klowns-from-outer-space-1988-midnite-movies-vhs-rip/'},
+ {id:'20051017-jep-usa-533-2', label:'Jeopardy!', channel:'Jeopardy!', url:'https://archive.org/download/20051017-jep-usa-533-2/'},
+ {id:'nickelodeon-guts-season-3', label:'Nickelodeon GUTS Season 3', channel:'Nickelodeon GUTS', seasonHint:'3', url:'https://archive.org/download/nickelodeon-guts-season-3/'},
+ {id:'TPIRSeason50Archive', label:'The Price Is Right Season 50', channel:'The Price Is Right', seasonHint:'50', url:'https://archive.org/download/TPIRSeason50Archive/'},
+ {id:'100kpyramid-bmp', label:'The $100,000 Pyramid', channel:'The $100,000 Pyramid', url:'https://archive.org/download/100kpyramid-bmp/'},
+ {id:'season-14-1996-1997', label:'Season 14 (1996–1997)', url:'https://archive.org/download/season-14-1996-1997/'},
+ {id:'YCDTOTV1979-90', label:'You Can’t Do That on Television', url:'https://archive.org/download/YCDTOTV1979-90/'},
+ {id:'UFO.complete', label:'UFO', channel:'UFO', url:'https://archive.org/download/UFO.complete/'},
+ {id:'Space1999.Series1', label:'Space: 1999 Season 1', channel:'Space: 1999', seasonHint:'1', url:'https://archive.org/download/Space1999.Series1/'},
+ {id:'FireballXL5.complete', label:'Fireball XL5', channel:'Fireball XL5', url:'https://archive.org/download/FireballXL5.complete/'},
+ {id:'Supercar.Series1', label:'Supercar Season 1', channel:'Supercar', seasonHint:'1', url:'https://archive.org/download/Supercar.Series1/'},
+ {id:'Stingray.Complete', label:'Stingray', channel:'Stingray', url:'https://archive.org/download/Stingray.Complete/'},
+ {id:'Joe90Complete', label:'Joe 90', channel:'Joe 90', url:'https://archive.org/download/Joe90Complete/'},
+ {id:'CaptainScarlet', label:'Captain Scarlet', channel:'Captain Scarlet', url:'https://archive.org/download/CaptainScarlet/'},
+ {id:'FourFeatherFalls-complete-tv-rip', label:'Four Feather Falls', channel:'Four Feather Falls', url:'https://archive.org/download/FourFeatherFalls-complete-tv-rip/'},
+ {id:'GreenAcresCompleteSeries', label:'Green Acres Season 1', channel:'Green Acres', seasonHint:'1', url:'https://archive.org/download/GreenAcresCompleteSeries/', pathPrefix:'Green Acres Season 1/'},
+ {id:'GreenAcresCompleteSeries', label:'Green Acres Season 2', channel:'Green Acres', seasonHint:'2', url:'https://archive.org/download/GreenAcresCompleteSeries/', pathPrefix:'Green Acres Season 2/'},
+ {id:'GreenAcresCompleteSeries', label:'Green Acres Season 3', channel:'Green Acres', seasonHint:'3', url:'https://archive.org/download/GreenAcresCompleteSeries/', pathPrefix:'Green Acres Season 3/Green Acres Season 3/'},
+ {id:'GreenAcresCompleteSeries', label:'Green Acres Season 4', channel:'Green Acres', seasonHint:'4', url:'https://archive.org/download/GreenAcresCompleteSeries/', pathPrefix:'Green Acres Season 4/Green Acres Season 4/'},
+ {id:'GreenAcresCompleteSeries', label:'Green Acres Season 5', channel:'Green Acres', seasonHint:'5', url:'https://archive.org/download/GreenAcresCompleteSeries/', pathPrefix:'Green Acres Season 5/Green Acres Season 5/'},
+ {id:'GreenAcresCompleteSeries', label:'Green Acres Season 6', channel:'Green Acres', seasonHint:'6', url:'https://archive.org/download/GreenAcresCompleteSeries/', pathPrefix:'Green Acres Season 6/Green Acres Season 6/'},
+ {id:'the-adventures-of-ozzie-and-harriet-the-complete-series', label:'The Adventures of Ozzie and Harriet Season 1', channel:'The Adventures of Ozzie and Harriet', seasonHint:'1', url:'https://archive.org/download/the-adventures-of-ozzie-and-harriet-the-complete-series/', pathPrefix:'Season 01/'},
+ {id:'the-adventures-of-ozzie-and-harriet-the-complete-series', label:'The Adventures of Ozzie and Harriet Season 2', channel:'The Adventures of Ozzie and Harriet', seasonHint:'2', url:'https://archive.org/download/the-adventures-of-ozzie-and-harriet-the-complete-series/', pathPrefix:'Season 02/'},
+ {id:'the-adventures-of-ozzie-and-harriet-the-complete-series', label:'The Adventures of Ozzie and Harriet Season 3', channel:'The Adventures of Ozzie and Harriet', seasonHint:'3', url:'https://archive.org/download/the-adventures-of-ozzie-and-harriet-the-complete-series/', pathPrefix:'Season 03/'},
+ {id:'the-adventures-of-ozzie-and-harriet-the-complete-series', label:'The Adventures of Ozzie and Harriet Season 4', channel:'The Adventures of Ozzie and Harriet', seasonHint:'4', url:'https://archive.org/download/the-adventures-of-ozzie-and-harriet-the-complete-series/', pathPrefix:'Season 04/'},
+ {id:'aeonfluxfullseries', label:'Æon Flux', channel:'Æon Flux', url:'https://archive.org/download/aeonfluxfullseries/'},
+ {id:'amazing-stories-1985-1987-complete-series', label:'Amazing Stories (1985)', channel:'Amazing Stories', url:'https://archive.org/download/amazing-stories-1985-1987-complete-series/'},
+ {id:'abc-sat-morning-4-3-93-woc-d-1', label:'ABC Saturday Morning (April 3, 1993)', channel:'ABC Saturday Morning', url:'https://archive.org/download/abc-sat-morning-4-3-93-woc-d-1/'},
+ {id:'transformers-season-1', label:'The Transformers Season 1', channel:'The Transformers', seasonHint:'1', url:'https://archive.org/download/transformers-season-1/'},
+ {id:'tfraw-g-2s-1-05-heavy-metal-war', label:'The Transformers (G2)', channel:'The Transformers', url:'https://archive.org/download/tfraw-g-2s-1-05-heavy-metal-war/'},
+ {id:'beastwarstransformers1080p', label:'Beast Wars: Transformers', url:'https://archive.org/download/beastwarstransformers1080p/'},
+ {id:'episode-25-the-final-demise-of-the-king-of-destruction', label:'Transformers: The Headmasters', url:'https://archive.org/download/episode-25-the-final-demise-of-the-king-of-destruction/'},
+ {id:'the.-jetsons', label:'The Jetsons', url:'https://archive.org/download/the.-jetsons/'},
+ {id:'20240727_20240727_0523', label:'The 13 Ghosts of Scooby-Doo', url:'https://archive.org/download/20240727_20240727_0523/'},
+ {id:'20250726_20250726_0438', label:'Tiny Toon Adventures', url:'https://archive.org/download/20250726_20250726_0438/'},
+ {id:'gargoyles_202212', label:'Gargoyles', url:'https://archive.org/download/gargoyles_202212/'},
+ {id:'the-new-adventures-of-he-man-episode-14-the-seeds-of-resistance', label:'The New Adventures of He-Man', url:'https://archive.org/download/the-new-adventures-of-he-man-episode-14-the-seeds-of-resistance/'},
+ {id:'2000.06.03-wabc-two-recordings-of-the-bugs-bunny-tweety-show-school-house-rocky-', label:'Bugs Bunny & Tweety Show (WABC 2000)', url:'https://archive.org/download/2000.06.03-wabc-two-recordings-of-the-bugs-bunny-tweety-show-school-house-rocky-/'},
+ {id:'1999.06.00-cartoon-network-scooby-doo-flintstones-looney-tunes-tom-jerry-wally-g', label:'Cartoon Network (1999)', url:'https://archive.org/download/1999.06.00-cartoon-network-scooby-doo-flintstones-looney-tunes-tom-jerry-wally-g/'},
+ {id:'tmnt-2003_202404', label:'Teenage Mutant Ninja Turtles (2003) Season 1', channel:'Teenage Mutant Ninja Turtles (2003)', seasonHint:'1', url:'https://archive.org/download/tmnt-2003_202404/', pathPrefix:'Teenage Mutant Ninja Turtles (2003) The Complete Series - Remastered in 1080p/Season 01/'},
+ {id:'tmnt-2003_202404', label:'Teenage Mutant Ninja Turtles (2003) Season 2', channel:'Teenage Mutant Ninja Turtles (2003)', seasonHint:'2', url:'https://archive.org/download/tmnt-2003_202404/', pathPrefix:'Teenage Mutant Ninja Turtles (2003) The Complete Series - Remastered in 1080p/Season 02/'},
+ {id:'tmnt-2003-complete-series_202508', label:'Teenage Mutant Ninja Turtles (2003)', channel:'Teenage Mutant Ninja Turtles (2003)', url:'https://archive.org/download/tmnt-2003-complete-series_202508/'},
+ {id:'Ducktales-Complete-Series', label:'DuckTales Season 1', channel:'DuckTales', seasonHint:'1', url:'https://archive.org/download/Ducktales-Complete-Series/', pathPrefix:'Season 1/'},
+ {id:'Ducktales-Complete-Series', label:'DuckTales Season 2', channel:'DuckTales', seasonHint:'2', url:'https://archive.org/download/Ducktales-Complete-Series/', pathPrefix:'Season 2/'},
+ {id:'re-boot-episode-7-the-crimson-binome', label:'ReBoot', url:'https://archive.org/download/re-boot-episode-7-the-crimson-binome/'},
+ {id:'s-01-e-06-the-works...-in-wax', label:'Tales from the Cryptkeeper', url:'https://archive.org/download/s-01-e-06-the-works...-in-wax/'},
+ {id:'captain-n-the-game-master-s-02-e-14-when-mother-brain-rules-version-2', label:'Captain N: The Game Master', url:'https://archive.org/download/captain-n-the-game-master-s-02-e-14-when-mother-brain-rules-version-2/'},
+ {id:'slimer-complete-series', label:'Slimer!', url:'https://archive.org/download/slimer-complete-series/'},
+ {id:'cadillacs-and-dinosaurs-ep.-13-wildfire-480p-amzn-web-dl_202502', label:'Cadillacs and Dinosaurs', url:'https://archive.org/download/cadillacs-and-dinosaurs-ep.-13-wildfire-480p-amzn-web-dl_202502/'},
+ {id:'ninja-scroll-tv-hd', label:'Ninja Scroll', channel:'Ninja Scroll', url:'https://archive.org/download/ninja-scroll-tv-hd/'},
+ {id:'otr_abbottandcostello', label:'Abbott and Costello (Radio)', channel:'Abbott and Costello (Radio)', kind:'audio', url:'https://archive.org/download/otr_abbottandcostello/'},
+ {id:'cnmps', label:'CNMPS', channel:'CNMPS', url:'https://archive.org/download/cnmps/'},
+ {id:'alices-adventures-in-wonderland_202105', label:"Alice's Adventures in Wonderland", channel:'Movies', kind:'movie', url:'https://archive.org/download/alices-adventures-in-wonderland_202105/'},
+ {id:'the-silence-of-the-lambs-1991_202405', label:'The Silence of the Lambs (1991)', channel:'Movies', kind:'movie', url:'https://archive.org/download/the-silence-of-the-lambs-1991_202405/'},
+ {id:'shows2', label:'Gravity Falls Season 1', channel:'Gravity Falls', seasonHint:'1', url:'https://archive.org/download/shows2/', pathPrefix:'Gravity Falls/Season 1/'},
+ {id:'shows2', label:'Gravity Falls Season 2', channel:'Gravity Falls', seasonHint:'2', url:'https://archive.org/download/shows2/', pathPrefix:'Gravity Falls/Season 2/'},
+ {id:'the-legend-of-zelda-ep.-13-the-moblins-are-revolting-480p-dvdrip_202502', label:'The Legend of Zelda', url:'https://archive.org/download/the-legend-of-zelda-ep.-13-the-moblins-are-revolting-480p-dvdrip_202502/'},
+ {id:'dennis-the-menace-and-gnasher-2009', label:'Dennis the Menace and Gnasher', url:'https://archive.org/download/dennis-the-menace-and-gnasher-2009/'},
+ {id:'pbsnovadocs', label:'NOVA (PBS)', channel:'NOVA (PBS)', url:'https://archive.org/download/pbsnovadocs/'},
+ {id:'shows3_202612', label:'The Book of Boba Fett', channel:'The Book of Boba Fett', url:'https://archive.org/download/shows3_202612/', pathPrefix:'The Book of Boba Fett/'},
+ {id:'shows-4', label:'Samurai Jack', channel:'Samurai Jack', url:'https://archive.org/download/shows-4/', pathPrefix:'Samurai Jack 2001/'},
+ {id:'shows-5', label:"Don't Hug Me I'm Scared", channel:"Don't Hug Me I'm Scared", url:'https://archive.org/download/shows-5/', pathPrefix:"Dont Hug Me Im Scared/"},
+ {id:'shows-6', label:'Obi-Wan Kenobi', channel:'Obi-Wan Kenobi', url:'https://archive.org/download/shows-6/', pathPrefix:'Obi-Wan Kenobi/'},
+ {id:'beast-machines-HD', label:'Beast Machines', channel:'Beast Machines', url:'https://archive.org/download/beast-machines-HD/'},
+ {id:'the-fall-guy-1981-1986', label:'The Fall Guy', channel:'The Fall Guy', url:'https://archive.org/download/the-fall-guy-1981-1986/'},
+ {id:'perfect-strangers-TV-Series', label:'Perfect Strangers', channel:'Perfect Strangers', url:'https://archive.org/download/perfect-strangers-TV-Series/'},
+ {id:'familymatters_202507', label:'Family Matters Season 1', channel:'Family Matters', seasonHint:'1', url:'https://archive.org/download/familymatters_202507/', pathPrefix:'season 1/'},
+ {id:'familymatters_202507', label:'Family Matters Season 2', channel:'Family Matters', seasonHint:'2', url:'https://archive.org/download/familymatters_202507/', pathPrefix:'season 2/'},
+ {id:'familymatters_202507', label:'Family Matters Season 3', channel:'Family Matters', seasonHint:'3', url:'https://archive.org/download/familymatters_202507/', pathPrefix:'season 3/'},
+ {id:'familymatters_202507', label:'Family Matters Season 4', channel:'Family Matters', seasonHint:'4', url:'https://archive.org/download/familymatters_202507/', pathPrefix:'Season 4/'},
+ {id:'familymatters_202507', label:'Family Matters Season 5', channel:'Family Matters', seasonHint:'5', url:'https://archive.org/download/familymatters_202507/', pathPrefix:'season 5/'},
+ {id:'familymatters_202507', label:'Family Matters Season 6', channel:'Family Matters', seasonHint:'6', url:'https://archive.org/download/familymatters_202507/', pathPrefix:'Season 6/'},
+ {id:'familymatters_202507', label:'Family Matters Season 7', channel:'Family Matters', seasonHint:'7', url:'https://archive.org/download/familymatters_202507/', pathPrefix:'Season 7/'},
+ {id:'familymatters_202507', label:'Family Matters Season 8', channel:'Family Matters', seasonHint:'8', url:'https://archive.org/download/familymatters_202507/', pathPrefix:'Season 8/'},
+ {id:'familymatters_202507', label:'Family Matters Season 9', channel:'Family Matters', seasonHint:'9', url:'https://archive.org/download/familymatters_202507/', pathPrefix:'Season 9/'},
+ {id:'happy-days-season-4', label:'Happy Days Season 4', channel:'Happy Days', seasonHint:'4', url:'https://archive.org/download/happy-days-season-4/'},
+ {id:'mamas-family-Lando18', label:"Mama's Family", channel:"Mama's Family", url:'https://archive.org/download/mamas-family-Lando18/'},
+ {id:'the-dukes-of-hazzard-s1', label:'The Dukes of Hazzard Season 1', channel:'The Dukes of Hazzard', seasonHint:'1', url:'https://archive.org/download/the-dukes-of-hazzard-s1/'},
+ {id:'the-dukes-of-hazzard-s2', label:'The Dukes of Hazzard Season 2', channel:'The Dukes of Hazzard', seasonHint:'2', url:'https://archive.org/download/the-dukes-of-hazzard-s2/'},
+ {id:'star-trek-tng-1x-01-1x-02-encounter-at-farpoint-nite-shdw', label:'Star Trek: The Next Generation', channel:'Star Trek: The Next Generation', url:'https://archive.org/download/star-trek-tng-1x-01-1x-02-encounter-at-farpoint-nite-shdw/'},
+ {id:'Dungeons.and.Dragons', label:'Dungeons & Dragons', channel:'Dungeons & Dragons', url:'https://archive.org/download/Dungeons.and.Dragons/'},
+ {id:'shows-7', label:'Adventure Time: Distant Lands', channel:'Adventure Time: Distant Lands', url:'https://archive.org/download/shows-7/', pathPrefix:'Adventure Time Distant Lands 2020/'},
+ {id:'shows-7', label:'Adventure Time: Fionna and Cake Season 1', channel:'Adventure Time: Fionna and Cake', seasonHint:'1', url:'https://archive.org/download/shows-7/', pathPrefix:'Adventure Time Fionna and Cake/Season 1/'},
+ {id:'shows-7', label:'Adventure Time: Fionna and Cake Season 2', channel:'Adventure Time: Fionna and Cake', seasonHint:'2', url:'https://archive.org/download/shows-7/', pathPrefix:'Adventure Time Fionna and Cake/Season 2/'},
+ {id:'threes-company-dvd_202511', label:"Three's Company", channel:"Three's Company", url:'https://archive.org/download/threes-company-dvd_202511/'},
+ {id:'shows-7_202612', label:'The Adventures of Brisco County, Jr.', channel:'The Adventures of Brisco County, Jr.', url:'https://archive.org/download/shows-7_202612/', pathPrefix:'the adventures of brisco county jr/'},
+ {id:'flintstonescomedyshowcomplete', label:'The Flintstone Comedy Show', channel:'The Flintstone Comedy Show', url:'https://archive.org/download/flintstonescomedyshowcomplete/'},
+ {id:'shows-8', label:'The Simpsons Season 1', channel:'The Simpsons', seasonHint:'1', url:'https://archive.org/download/shows-8/', pathPrefix:'The Simpsons/Season 1/'},
+ {id:'shows-8', label:'The Simpsons Season 2', channel:'The Simpsons', seasonHint:'2', url:'https://archive.org/download/shows-8/', pathPrefix:'The Simpsons/Season 2/'},
+ {id:'shows-8', label:'The Simpsons Season 3', channel:'The Simpsons', seasonHint:'3', url:'https://archive.org/download/shows-8/', pathPrefix:'The Simpsons/Season 3/'},
+ {id:'9_20261207', label:'Ash vs Evil Dead Season 1', channel:'Ash vs Evil Dead', seasonHint:'1', url:'https://archive.org/download/9_20261207/', pathPrefix:'Ash vs Evil Dead 2015/Season 1/'},
+ {id:'9_20261207', label:'Ash vs Evil Dead Season 2', channel:'Ash vs Evil Dead', seasonHint:'2', url:'https://archive.org/download/9_20261207/', pathPrefix:'Ash vs Evil Dead 2015/Season 2/'},
+ {id:'9_20261207', label:'Ash vs Evil Dead Season 3', channel:'Ash vs Evil Dead', seasonHint:'3', url:'https://archive.org/download/9_20261207/', pathPrefix:'Ash vs Evil Dead 2015/Season 3/'},
+ {id:'11_20261207_202612', label:'HBO', channel:'HBO', url:'https://archive.org/download/11_20261207_202612/'},
+ {id:'12_20261207', label:'Beavis and Butt-Head Season 1', channel:'Beavis and Butt-Head', seasonHint:'1', url:'https://archive.org/download/12_20261207/', pathPrefix:"Mike Judge's Beavis and Butt-Head/Season 1/"},
+ {id:'12_20261207', label:'Beavis and Butt-Head Season 2', channel:'Beavis and Butt-Head', seasonHint:'2', url:'https://archive.org/download/12_20261207/', pathPrefix:"Mike Judge's Beavis and Butt-Head/Season 2/"},
+ {id:'13_20261208', label:'120 Hours Behind Bars', channel:'120 Hours Behind Bars', url:'https://archive.org/download/13_20261208/', pathPrefix:'120 Hours Behind Bars/'},
+ {id:'13_20261208', label:'Alien: Earth', channel:'Alien: Earth', url:'https://archive.org/download/13_20261208/', pathPrefix:'Alien Earth/'},
+ {id:'14_20261208', label:'King of the Hill Season 13', channel:'King of the Hill', seasonHint:'13', url:'https://archive.org/download/14_20261208/', pathPrefix:'King of the Hill/Season 13/'},
+ {id:'14_20261208', label:'King of the Hill Season 14', channel:'King of the Hill', seasonHint:'14', url:'https://archive.org/download/14_20261208/', pathPrefix:'King of the Hill/Season 14/'},
+ {id:'IndianaJonesChronicles', label:'The Young Indiana Jones Chronicles', channel:'The Young Indiana Jones Chronicles', url:'https://archive.org/download/IndianaJonesChronicles/'},
+ {id:'14_20261208_202612', label:'Movies 2', channel:'Movies 2', kind:'movie', url:'https://archive.org/download/14_20261208_202612/'}
+];
+const PPM=5, SPAN_MIN=960;           // pixels per minute, guide length (16 hrs)
+const $=id=>document.getElementById(id);
+const player=$('player'), epg=$('epg'), epgIn=$('epgIn');
+let all=[], channels=[], byId={}, curCh=null, curProg=null, live=true, filter='all', gridStart=0, seriesSel='All', errCount=0, favs=[];
+
+const store={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
+favs=store.get('da_favs',[]);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const dec=s=>{try{return decodeURIComponent(s)}catch{return s}};
+const enc=p=>p.split('/').map(encodeURIComponent).join('/');
+const fmt=d=>new Date(d).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'});
+const hash=s=>{let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0};
+function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),2400)}
+
+/* ---------- parsing ---------- */
+const normKey=n=>{let s=dec(n.split('/').pop()).toLowerCase().replace(/\.(mp4|m4v|webm|mkv|mov|avi|ogv|mp3|m4a|aac|ogg|opus|wav|flac)$/,'');
+ for(let i=0;i<3;i++)s=s.replace(/(^|[ ._\-\[(])(ia|512kb|h\.?264|x26[45]|hevc|\d{3,4}p|hd|sd|web|webrip|dvdrip|archive|lq|hq)(?=[ ._\-\])]|$)/g,'$1');
+ return s.replace(/[^a-z0-9]+/g,' ').trim()};
+const clean=p=>dec(p.split('/').pop()).replace(/\.(mp4|m4v|mkv|webm|mov|mp3|m4a|aac|ogg|opus|wav|flac)$/i,'').replace(/_+/g,' ').trim();
+function parseLen(v){if(v==null)return NaN;const s=String(v);if(s.includes(':')){return s.split(':').reduce((a,b)=>a*60+parseFloat(b),0)}return parseFloat(s)}
+function parse(f,source){
+ const path=f.name, base=clean(path);
+ const m=base.match(/^(.*?)\s*[-–_ ]+S(\d{1,2})E(\d{1,3})\s*[-–_ ]*(.*)$/i);
+ let ep='',season=source.seasonHint||'',num='',title=base;
+ if(m){season=String(+m[2]);num=String(+m[3]).padStart(2,'0');
+  title=m[4].replace(/[._]+/g,' ').replace(/\s+/g,' ').trim()||`Episode ${num}`;ep=`S${season.padStart(2,'0')}E${num}`}
+ else{
+  const sm=base.match(/\bS(?:eason)?\s*0?(\d{1,2})\s*[-_. ]+(?:E(?:pisode)?\s*)?0?(\d{1,3})\b/i);
+  if(sm){season=String(+sm[1]);num=String(+sm[2]).padStart(2,'0');ep=`S${season.padStart(2,'0')}E${num}`}
+  title=title.replace(/^[\s._-]+|[\s._-]+$/g,'').replace(/[._]+/g,' ').replace(/\s+/g,' ').trim();
+ }
+ if(source.yearHint)title=`${source.yearHint} · ${title}`;
+ let dur=parseLen(f.length);if(!(dur>=30&&dur<=14400))dur=1800;
+ return {name:path,hint:source.seasonHint||'',series:source.channel||source.label,source:source.id,kind:source.kind||'tv',season,num,ep,title:title||base,dur,url:source.url+enc(path),format:f.format||'',size:+f.size||0};
+}
+const sortF=(a,b)=>((+a.season||999)-(+b.season||999))||((+a.num||9999)-(+b.num||9999))||a.title.localeCompare(b.title,undefined,{numeric:true});
+function rng(seed){return()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+
+/* ---------- channels & schedule ---------- */
+const SLOT=1800000;
+function mk(name,list){
+ // Episodes start on :00/:30. Short cartoons pack into one block; anything else is padded to the next half hour.
+ let t=0;const starts=[],ends=[];
+ list.forEach((it,i)=>{
+  starts.push(t);let e=t+it.dur*1000;const nb=Math.ceil(e/SLOT)*SLOT,nx=list[i+1];
+  if(i===list.length-1||!(nx&&e+nx.dur*1000<=nb))e=nb;
+  ends.push(e);t=e;
+ });
+ const shift=(hash(name+'|shift')%6)*300000; // each channel's half-hour grid is nudged 0-25 min so breaks don't all line up
+ return {name,list,starts,ends,total:t,off:Math.floor((hash(name)%t)/SLOT)*SLOT-shift,hue:hash(name)%360};
+}
+function buildChannels(){
+ const best=new Map();
+ all.forEach(x=>{const k=[x.series,x.hint&&isNaN(x.hint)?x.hint:'',x.ep||normKey(x.title)].join('|');
+  const o=best.get(k);if(!o){best.set(k,x);return}
+  if(o.url!==x.url&&!o.alternates.includes(x.url))o.alternates.push(x.url)});
+ all=[...best.values()];
+ const by=new Map();
+ all.forEach(x=>{if(!by.has(x.series))by.set(x.series,[]);by.get(x.series).push(x)});
+ const r=rng(7), mix=all.filter(x=>x.series!=='Movies'&&x.kind!=='movie'&&x.kind!=='audio');
+ for(let i=mix.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[mix[i],mix[j]]=[mix[j],mix[i]]}
+ channels=[mk('The Mix · All Shows',mix)];
+ if(by.has('Movies')){const mv=by.get('Movies').sort((a,b)=>a.title.localeCompare(b.title,undefined,{numeric:true}));
+  for(let i=mv.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[mv[i],mv[j]]=[mv[j],mv[i]]}
+  channels.push(mk('Movies',mv));by.delete('Movies')}
+ [...by.keys()].sort((a,b)=>a.localeCompare(b)).forEach(n=>channels.push(mk(n,by.get(n).sort(sortF))));
+ channels.forEach((c,i)=>{c.num=i+1;c.id=String(i+1);byId[c.id]=c});
+}
+function progAt(ch,idx,start){const it=ch.list[idx];return {item:it,idx,start,vend:start+it.dur*1000,end:start+ch.ends[idx]-ch.starts[idx]}}
+function whatsOn(ch,t){
+ const pos=(((t+ch.off)%ch.total)+ch.total)%ch.total;
+ let lo=0,hi=ch.starts.length-1;
+ while(lo<hi){const mid=(lo+hi+1)>>1;if(ch.starts[mid]<=pos)lo=mid;else hi=mid-1}
+ return progAt(ch,lo,t-(pos-ch.starts[lo]));
+}
+const nextProg=(ch,p)=>progAt(ch,(p.idx+1)%ch.list.length,p.end);
+
+/* ---------- playback ---------- */
+let soundEnabled=store.get('da_sound',false),sysUntil=0;
+{const v=store.get('da_vol',null);if(typeof v==='number'&&v>=0&&v<=1){sysUntil=Date.now()+400;player.volume=v}} // restore the level you last set
+const sysMute=m=>{sysUntil=Date.now()+400;player.muted=m};
+function start(){
+ $('overlay').classList.remove('on');
+ sysMute(!soundEnabled);
+ const p=player.play();
+ if(p&&p.then)p.then(()=>{
+  $('unmute').classList.toggle('on',player.muted);
+ }).catch(()=>{
+  // Browser refused sound: fall back to muted playback and offer the unmute button.
+  if(!player.muted){sysMute(true);const q=player.play();
+   if(q&&q.then)q.then(()=>$('unmute').classList.add('on')).catch(()=>$('overlay').classList.add('on'))}
+  else $('overlay').classList.add('on');
+ });
+}
+$('unmute').onclick=()=>{
+ soundEnabled=true;store.set('da_sound',true);sysMute(false);
+ $('unmute').classList.remove('on');
+};
+$('bigplay').onclick=()=>{
+ soundEnabled=true;store.set('da_sound',true);sysMute(false);
+ const p=player.play();if(p&&p.catch)p.catch(()=>toast('Playback was blocked by the browser'));
+ $('overlay').classList.remove('on');
+};
+player.addEventListener('volumechange',()=>{
+ if(!player.muted)$('unmute').classList.remove('on');
+ if(Date.now()<sysUntil)return;
+ soundEnabled=!player.muted;store.set('da_sound',soundEnabled); // remember what the viewer chose
+ store.set('da_vol',player.volume);
+});
+// First tap anywhere counts as permission for sound, unless they previously chose to mute.
+if(store.get('da_sound',null)===null)document.addEventListener('pointerdown',()=>{
+ if(store.get('da_sound',null)!==null)return;
+ soundEnabled=true;if(!player.paused&&player.muted){sysMute(false);$('unmute').classList.remove('on')}
+},{once:true,capture:true});
+player.addEventListener('playing',()=>{
+ errCount=0;adErr=0;$('overlay').classList.remove('on');
+ 
+});
+player.addEventListener('loadeddata',()=>{
+ // Where supported, detect a video-only encode and skip it instead of leaving dead air.
+ try{
+  if(!breakOn&&player.audioTracks&&player.audioTracks.length===0&&live&&curCh&&curProg){
+   if(tryAlternate()){toast('Trying another copy with an audio track…')}
+   else{toast('This copy has no audio track. Trying the next episode…');curProg=nextProg(curCh,curProg);curProg.start=Date.now();playUrl(curProg.item.url);updateInfo()}
+  }
+ }catch{}
+});
+let silentCheckedSrc='';
+player.addEventListener('timeupdate',()=>{
+ // Chromium exposes decoded audio byte counts even when audioTracks is unavailable.
+ if(breakOn||!live||!curProg||player.currentTime<4||typeof player.webkitAudioDecodedByteCount!=='number')return;
+ const src=player.currentSrc||player.src;
+ if(!src||src===silentCheckedSrc||player.webkitAudioDecodedByteCount>0)return;
+ silentCheckedSrc=src;
+ if(tryAlternate())toast('This copy has no decoded audio. Trying another encode…');
+ else toast('This copy has no decoded audio track, and no alternate encode was found.');
+});
+player.addEventListener('loadedmetadata',()=>{
+ if(breakOn&&curAd&&curAd.long&&isFinite(player.duration)){try{player.currentTime=Math.random()*Math.max(0,player.duration-900)}catch{}}
+ if(live&&curProg&&!breakOn){
+  const off=(Date.now()-curProg.start)/1000;
+  if(off>3&&isFinite(player.duration)&&off<player.duration-5){try{player.currentTime=off}catch{}}
+ }
+});
+player.addEventListener('ended',()=>{ if(!(live&&curCh&&curProg))return;
+ if(breakOn){if(curProg.end-Date.now()>1500)playAd();else tune(curCh,true);return}
+ if(Date.now()<curProg.end-1000)showSlate(true);else tune(curCh,true)});
+player.addEventListener('error',()=>{
+ if(breakOn){if(++adErr>5){ads=[];$('adbar').classList.remove('on');player.pause();$('slate').classList.add('on')}else playAd();return}
+ if(++errCount>Math.min(curCh?.list.length||6,12)){toast('Could not find a playable copy in this channel');errCount=0;return}
+ if(live&&curProg&&curCh&&tryAlternate()){toast('Trying another video copy…');return}
+ toast('Video unavailable — trying the next episode…');
+ if(live&&curProg&&curCh){curProg=nextProg(curCh,curProg);curProg.start=Date.now();curProg.vend=curProg.start+curProg.item.dur*1000;curProg.end=Math.max(curProg.vend,curProg.end);playUrl(curProg.item.url);updateInfo()}
+});
+let alternateAttempt=0;
+function tryAlternate(){
+ const choices=curProg?.item?.alternates||[];
+ if(alternateAttempt>=choices.length)return false;
+ const next=choices[alternateAttempt++];
+ player.src=next;player.load();start();
+ return true;
+}
+function playUrl(u){alternateAttempt=0;$('slate').classList.remove('on');player.src=u;player.load();start()}
+
+let ads=[],breakOn=false,curAd=null,cdTimer=null,adErr=0;
+const mmss=ms=>{const t=Math.max(0,Math.ceil(ms/1000)),h=Math.floor(t/3600),m=Math.floor(t%3600/60),x=t%60;
+ return (h?h+':'+String(m).padStart(2,'0'):m)+':'+String(x).padStart(2,'0')};
+function playAd(){
+ if(!ads.length){player.pause();$('slate').classList.add('on');return}
+ const longs=ads.filter(a=>a.long),shorts=ads.filter(a=>!a.long);
+ const pool=(longs.length&&(!shorts.length||Math.random()<.2))?longs:shorts;
+ let a;do{a=pool[Math.floor(Math.random()*pool.length)]}while(pool.length>1&&a===curAd);curAd=a;
+ $('slate').classList.remove('on');$('overlay').classList.remove('on');
+ player.src=a.url;player.load();start();
+}
+function cdTick(){
+ if(!(breakOn&&live&&curCh&&curProg))return;
+ const rem=curProg.end-Date.now();
+ if(rem<=0){tune(curCh,true);return}  // cut straight to the show, even mid-commercial
+ const nx=nextProg(curCh,curProg).item.title,c=mmss(rem);
+ $('adT').textContent='Up next: '+nx;$('adC').textContent=c;
+ $('slT').textContent='Up next: '+nx;$('slS').textContent=`${curCh.name} · starts at ${fmt(curProg.end)}`;$('slC').textContent=c;
+}
+function showSlate(on){
+ breakOn=on;clearInterval(cdTimer);
+ $('adbar').classList.toggle('on',on&&ads.length>0);
+ if(!on){$('slate').classList.remove('on');return}
+ cdTick();cdTimer=setInterval(cdTick,500);
+ playAd();
+}
+function tune(ch,quiet){
+ live=true;curCh=ch;errCount=0;curProg=whatsOn(ch,Date.now());
+ store.set('da_last',ch.id);
+ if(Date.now()>=curProg.vend-1000)showSlate(true);
+ else{showSlate(false);playUrl(curProg.item.url)}
+ updateInfo();markTuned();
+ if(!quiet)revealTuned();
+}
+function playDemand(item){
+ live=false;curProg=null;showSlate(false);
+ setView('live');
+ playUrl(item.url);
+ $('iTitle').textContent=item.title;
+ $('iSub').textContent=`${item.series}${item.ep?' · '+item.ep:''}`;
+ $('iTime').innerHTML='<b>On demand</b>';
+ $('iLogo').textContent='▶';$('iDesc').textContent='';
+ $('badge').textContent='ON DEMAND';$('badge').classList.add('off');
+ $('backLive').hidden=false;
+ markTuned();renderLib();
+}
+$('backLive').onclick=()=>tune(curCh||channels[0]);
+
+function updateInfo(){
+ if(!(live&&curCh&&curProg))return;
+ const it=curProg.item,nx=nextProg(curCh,curProg).item;
+ $('iLogo').textContent=curCh.num;$('iLogo').style.setProperty('--h',curCh.hue);
+ $('iTitle').textContent=it.title;
+ $('iSub').textContent=`${curCh.name}${it.ep?' · '+it.ep:''}`;
+ $('iTime').innerHTML=`${fmt(curProg.start)} – ${fmt(curProg.end)} · <b>Next:</b> ${esc(nx.title)}`;$('iDesc').textContent=`${it.title} is airing now on ${curCh.name}, one of ${channels.length} live channels streaming from the Internet Archive.`;
+ $('badge').textContent='LIVE';$('badge').classList.remove('off');
+ if(breakOn){$('iTitle').textContent='Commercial break';$('iSub').textContent=curCh.name;$('iTime').innerHTML=`Up next at ${fmt(curProg.end)}: <b>${esc(nx.title)}</b>`}
+ $('backLive').hidden=true;
+ $('fav').textContent=favs.includes(curCh.id)?'★':'☆';
+ $('fav').classList.toggle('on',favs.includes(curCh.id));
+ renderLib();
+}
+function markTuned(){
+ document.querySelectorAll('.chrow').forEach(r=>r.classList.toggle('tuned',live&&curCh&&r.dataset.ch===curCh.id));
+ if(curCh){$('fav').textContent=favs.includes(curCh.id)?'★':'☆';$('fav').classList.toggle('on',favs.includes(curCh.id))}
+}
+function revealTuned(){
+ const r=epgIn.querySelector('.chrow.tuned');
+ if(r)epg.scrollTo({top:Math.max(0,r.offsetTop-90),behavior:'smooth'});
+}
+const visible=()=>filter==='fav'?channels.filter(c=>favs.includes(c.id)):filter==='movies'?channels.filter(c=>c.name==='Movies'||c.name==='Movies 2'||c.name==='scfi'):channels;
+function step(dir){
+ const list=visible().length?visible():channels;
+ let i=list.indexOf(curCh);i=(i+dir+list.length)%list.length;
+ tune(list[i]);
+}
+$('chUp').onclick=()=>step(-1);
+$('chDn').onclick=()=>step(1);
+$('fav').onclick=()=>{
+ if(!curCh)return;
+ favs=favs.includes(curCh.id)?favs.filter(x=>x!==curCh.id):[...favs,curCh.id];
+ store.set('da_favs',favs);toast(favs.includes(curCh.id)?'Added to favorites':'Removed from favorites');
+ markTuned();renderGuide();
+};
+$('rand').onclick=()=>{tune(channels[Math.floor(Math.random()*channels.length)])};
+document.querySelectorAll('.bar [data-f]').forEach(b=>b.onclick=()=>{
+ filter=b.dataset.f;
+ document.querySelectorAll('.bar [data-f]').forEach(x=>x.classList.toggle('on',x===b));
+ renderGuide();epg.scrollTop=0;
+});
+
+/* ---------- detachable video window ---------- */
+let videoWindow=null;
+const videoHome=player.parentNode;
+function popOutVideo(){
+ if(videoWindow&&!videoWindow.closed){videoWindow.focus();return}
+ const w=window.open('about:blank','ArchiveTVVideo','popup=yes,width=640,height=400,resizable=yes,scrollbars=no');
+ if(!w){toast('Allow pop-ups for this page to open the video window');return}
+ videoWindow=w;
+ w.document.open();
+ w.document.write(`<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Archive TV Player</title><style>
+ *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;background:#1e1f22;color:#f2f3f5;font:13px system-ui,Segoe UI,Arial;overflow:hidden}
+ body{display:flex;flex-direction:column}.top{height:34px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 10px;background:#2b2d31;border-bottom:1px solid #1e1f22;user-select:none}
+ .brand{font-weight:750;letter-spacing:.02em}.hint{color:#949ba4;font-size:11px}.host{flex:1;min-height:0;display:grid;place-items:center;background:#000}video{display:block;width:100%;height:100%;object-fit:contain;background:#000}
+ </style></head><body><div class="top"><span class="brand">ARCHIVE TV · PLAYER</span><span class="hint">Move or resize this window normally</span></div><div class="host" id="popVideoHost"></div></body></html>`);
+ w.document.close();
+ w.document.getElementById('popVideoHost').appendChild(player);
+ $('v-live').classList.add('video-popped');
+ const b=$('popVideo');if(b)b.textContent='↗ Video is in its own window';
+ w.addEventListener('beforeunload',()=>{
+  if(videoWindow===w){videoWindow=null;if(player.parentNode!==videoHome)videoHome.appendChild(player);$('v-live').classList.remove('video-popped');if(b)b.textContent='↗ Pop out video';}
+ });
+ w.focus();
+}
+$('popVideo').onclick=popOutVideo;
+
+/* ---------- guide ---------- */
+function setGuideExpanded(on){
+ const root=$('v-live'),btn=$('expandGuide');
+ root.classList.toggle('guide-expanded',!!on);
+ btn.textContent=on?'▣ Restore guide':'⛶ Expand guide';
+ btn.setAttribute('aria-expanded',on?'true':'false');
+ if(on){epg.scrollTop=0;toast('Guide expanded · video stays in the corner');}
+}
+$('expandGuide').onclick=()=>setGuideExpanded(!$('v-live').classList.contains('guide-expanded'));
+function renderGuide(){
+ const sl=epg.scrollLeft, st=epg.scrollTop, oldStart=gridStart;
+ const g=new Date();g.setMinutes(Math.floor(g.getMinutes()/30)*30,0,0);gridStart=g.getTime();
+ const gridEnd=gridStart+SPAN_MIN*60000;
+ epgIn.style.setProperty('--tw',SPAN_MIN*PPM+'px');
+ let h='<div class="ep-time"><div class="corner"><button class="guide-close" id="guideClose" aria-label="Restore normal view">✕ Close</button><button class="guide-pop" id="guidePopVideo">↗ Pop out video</button></div><div class="ticks">';
+ for(let m=0;m<SPAN_MIN;m+=30)h+=`<div class="tick" style="left:${m*PPM}px">${fmt(gridStart+m*60000)}</div>`;
+ h+='</div></div>';
+ const list=visible();
+ if(!list.length)h+='<div class="nochan" style="position:sticky;left:0;width:100vw">No favorites yet — tap ☆ on a channel you like.</div>';
+ list.forEach(ch=>{
+  const fav=favs.includes(ch.id);
+  h+=`<div class="chrow${live&&ch===curCh?' tuned':''}" data-ch="${ch.id}" style="--h:${ch.hue}"><button class="chcell" data-ch="${ch.id}" style="--h:${ch.hue}"><span class="cn">${ch.num}${fav?' ★':''}</span><span class="cm">${esc(ch.name)}</span></button><div class="progs">`;
+  let p=whatsOn(ch,gridStart),guard=0;
+  while(p.start<gridEnd&&guard++<200){
+   const s=Math.max(p.start,gridStart),left=(s-gridStart)/60000*PPM,w=Math.max((p.end-s)/60000*PPM-3,24);
+   h+=`<button class="prog" data-ch="${ch.id}" data-s="${p.start}" data-e="${p.end}" style="left:${left}px;width:${w}px" title="${esc(p.item.series+(p.item.ep?' · '+p.item.ep:''))}"><span class="pt">${esc(p.item.title)}</span><span class="ps"></span></button>`;
+   p=nextProg(ch,p);
+  }
+  h+='</div></div>';
+ });
+ h+='<div class="nowline" id="nowline"></div>';
+ epgIn.innerHTML=h;
+ const closeGuide=$('guideClose');if(closeGuide)closeGuide.onclick=()=>setGuideExpanded(false);
+ const popGuide=$('guidePopVideo');if(popGuide)popGuide.onclick=popOutVideo;
+ const shift=oldStart?(gridStart-oldStart)/60000*PPM:0;
+ epg.scrollLeft=Math.max(0,sl-shift);epg.scrollTop=st;
+ updateNow(true);
+}
+function updateNow(skipRerender){
+ const now=Date.now();
+ if(!skipRerender&&gridStart&&now>=gridStart+30*60000){renderGuide();return}
+ const nl=$('nowline');if(nl)nl.style.left=`calc(var(--chw) + ${(now-gridStart)/60000*PPM}px)`;
+ epgIn.querySelectorAll('.prog').forEach(b=>{
+  const s=+b.dataset.s,e=+b.dataset.e,isNow=s<=now&&now<e;
+  b.classList.toggle('now',isNow);
+  const ps=b.querySelector('.ps');if(ps)ps.textContent=isNow?Math.max(1,Math.ceil((e-now)/60000))+'m left':fmt(s)+' - '+fmt(e);
+  if(isNow)b.style.setProperty('--p',((now-s)/(e-s)*100).toFixed(1)+'%');
+ });
+}
+epgIn.addEventListener('click',e=>{
+ const b=e.target.closest('[data-ch]');if(!b)return;
+ const ch=byId[b.dataset.ch];if(!ch)return;
+ const pr=e.target.closest('.prog');
+ if(pr&&+pr.dataset.s>Date.now()+1000)toast(`Starts at ${fmt(+pr.dataset.s)} on Ch ${ch.num} · tuning in now`);
+ setView('live');tune(ch,true);
+});
+
+/* ---------- on-demand library ---------- */
+function renderChips(){
+ const names=['All',...new Set(all.map(x=>x.series))].sort((a,b)=>a==='All'?-1:b==='All'?1:a.localeCompare(b));
+ const c=$('chips');c.innerHTML='';
+ names.forEach(n=>{const b=document.createElement('button');b.className='chip'+(n===seriesSel?' on':'');b.textContent=n;
+  b.onclick=()=>{seriesSel=n;renderChips();renderLib()};c.append(b)});
+}
+
+/* ---------- show art: genre icons + TVMaze covers ---------- */
+const IC=p=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
+const ICONS={
+ scifi:IC('<path d="M12 2c3 2.5 4.5 6 4.5 10l-2 5h-5l-2-5c0-4 1.5-7.5 4.5-10z"/><circle cx="12" cy="9.5" r="1.7"/><path d="M7.5 13l-3 3.5 3.5-.5M16.5 13l3 3.5-3.5-.5M10 20.5l2 1.5 2-1.5"/>'),
+ horror:IC('<path d="M5 21V10a7 7 0 0114 0v11l-2.3-2-2.4 2-2.3-2-2.3 2-2.4-2z"/><circle cx="9.5" cy="10.5" r="1"/><circle cx="14.5" cy="10.5" r="1"/><path d="M10.5 14.5c1 .8 2 .8 3 0"/>'),
+ comedy:IC('<circle cx="12" cy="12" r="9"/><path d="M8 14c1 2.2 2.5 3 4 3s3-.8 4-3z"/><path d="M8.5 9.5h.01M15.5 9.5h.01"/>'),
+ cartoon:IC('<path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/>'),
+ action:IC('<path d="M3 15l1.7-5.2A2 2 0 016.6 8.4h10.8a2 2 0 011.9 1.4L21 15v3h-2.5M3 15v3h2.5M3 15h18"/><circle cx="7.5" cy="18" r="1.8"/><circle cx="16.5" cy="18" r="1.8"/>'),
+ movie:IC('<rect x="3" y="7" width="18" height="14" rx="1.5"/><path d="M3 11h18M3 7l3-4 3 4 3-4 3 4 3-4 3 4"/>'),
+ radio:IC('<rect x="3" y="8" width="18" height="12" rx="2"/><circle cx="15" cy="14" r="3"/><path d="M6 12h4M6 15h4M8 8l9-5"/>'),
+ game:IC('<rect x="2.5" y="7" width="19" height="10" rx="5"/><path d="M7 10v4M5 12h4M15.5 11h.01M18 13h.01"/>'),
+ drama:IC('<path d="M12 21s-8-5-8-11a4.5 4.5 0 018-2.8A4.5 4.5 0 0120 10c0 6-8 11-8 11z"/>'),
+ tv:IC('<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M8 2l4 4 4-4"/>')
+};
+const GENRE_RULES=[
+ ['radio',/radio/i],['game',/game|nerd|captain n|nintendo|atari/i],['movie',/^movies?$|scfi|film|movie/i],
+ ['horror',/monster|darkside|kolchak|addams|ghost|evil dead|outer limits|twilight|munster|creep|haunt|night stalker|goosebumps|horror/i],
+ ['scifi',/doctor who|farscape|galactica|buck rogers|star |space|alien|æon|aeon|beast (wars|machines)|transformers|robot|trek|sci/i],
+ ['action',/macgyver|knight rider|chips|a-team|airwolf|rider|cop|detective|action|dukes/i],
+ ['cartoon',/gadget|adventure time|bugs|cartoon|saturday|dinosaur|cadillac|scarlet|toon|animated|simpsons|looney|disney/i],
+ ['comedy',/court|wonder years|benson|alf|earl|bunker|abbott|sitcom|comedy|show|funny/i],
+ ['drama',/children|hospital|days of|soap|dallas|drama|amazing stories/i]
+];
+const genreOf=n=>{for(const [g,r] of GENRE_RULES)if(r.test(n))return g;return 'tv'};
+// cover cache + polite queue (TVMaze allows ~20 requests / 10 s)
+let covers={};try{covers=JSON.parse(localStorage.getItem('atv_covers')||'{}')}catch(e){}
+const saveCovers=()=>{try{localStorage.setItem('atv_covers',JSON.stringify(covers))}catch(e){}};
+const normT=t=>t.toLowerCase().replace(/&/g,'and').replace(/[^a-z0-9]+/g,' ').trim();
+let coverQ=[],coverBusy=false;
+function applyCover(b,url){
+ if(!url||!b.isConnected)return;
+ const img=new Image();img.alt='';img.loading='lazy';
+ img.onload=()=>{b.querySelector('.art').innerHTML='';b.querySelector('.art').append(img);b.classList.add('has-img')};
+ img.src=url;
+}
+async function fetchCover(name){
+ if(/radio|^movies?$|scfi/i.test(name))return '';
+ const ym=name.match(/\((\d{4})(?:[–-]\d{4})?\)/);
+ const clean=name.replace(/\(.*?\)/g,'').replace(/\bseason\s*\d+\b/ig,'').trim();
+ const r=await fetch('https://api.tvmaze.com/search/shows?q='+encodeURIComponent(clean));
+ if(!r.ok)throw new Error('http '+r.status);
+ const list=await r.json(),q=normT(clean);
+ let pick=list.find(x=>normT(x.show.name)===q&&(!ym||(x.show.premiered||'').startsWith(ym[1])))
+       ||list.find(x=>normT(x.show.name)===q&&!ym)
+       ||(ym?null:list.find(x=>normT(x.show.name).startsWith(q)&&q.length>5));
+ const im=pick&&pick.show.image;
+ return im?(im.medium||im.original).replace(/^http:/,'https:'):'';
+}
+async function pumpCovers(){
+ if(coverBusy)return;coverBusy=true;
+ while(coverQ.length){
+  const b=coverQ.shift(),n=b.dataset.n;
+  if(!b.isConnected)continue;
+  if(n in covers){applyCover(b,covers[n]);continue}
+  try{covers[n]=await fetchCover(n);saveCovers();applyCover(b,covers[n])}
+  catch(e){if(/429|http/.test(String(e.message)))await new Promise(r=>setTimeout(r,4000))}
+  await new Promise(r=>setTimeout(r,550));
+ }
+ coverBusy=false;
+}
+const coverObs=new IntersectionObserver(es=>{es.forEach(e=>{if(e.isIntersecting){coverObs.unobserve(e.target);
+ const n=e.target.dataset.n;if(n in covers)applyCover(e.target,covers[n]);else{coverQ.push(e.target);pumpCovers()}}})},{rootMargin:'200px'});
+function renderShelf(){
+ const sh=$('shelf');sh.innerHTML='';
+ if(!channels.length)return;
+ const now=Date.now();
+ const head=document.createElement('div');head.className='sec';head.innerHTML='<h2>On now</h2><span>Live across all channels</span>';
+ const row=document.createElement('div');row.className='shelf';
+ channels.forEach(ch=>{
+  let p;try{p=whatsOn(ch,now)}catch(e){return}
+  if(!p||!p.item)return;
+  const d=document.createElement('button');d.className='nowcard';d.style.setProperty('--h',ch.hue);
+  const pct=Math.max(0,Math.min(100,(now-p.start)/(p.end-p.start)*100));
+  d.innerHTML='<div class="k">LIVE</div><div class="c"></div><div class="t"></div><div class="pb"><i></i></div>';
+  d.querySelector('.c').textContent='Ch '+ch.num+' · '+ch.name;
+  d.querySelector('.t').textContent=p.item.title;
+  d.querySelector('.pb i').style.width=pct.toFixed(0)+'%';
+  d.onclick=()=>{setView('live');tune(ch,true)};
+  row.append(d);
+ });
+ sh.append(head,row);
+}
+function renderLib(){
+ const q=$('search').value.trim().toLowerCase();
+ const home=seriesSel==='All'&&!q;
+ const g=$('eps');g.innerHTML='';g.classList.toggle('shows',home);
+ if(home){
+  renderShelf();
+  const by=new Map();all.forEach(x=>by.set(x.series,(by.get(x.series)||0)+1));
+  const names=[...by.keys()].sort((a,b)=>a.localeCompare(b));
+  $('count').innerHTML='<div class="sec" style="margin:18px 0 0"><h2>All shows</h2><span>'+names.length+' shows · '+all.length+' episodes</span></div>';
+  names.forEach(n=>{
+   const b=document.createElement('button');b.className='show';b.style.setProperty('--h',hash(n)%360);b.dataset.n=n;
+   b.dataset.pat=hash(n+'p')%4;
+   b.innerHTML='<div class="art"></div><div class="st"></div><div class="sc"></div>';
+   b.querySelector('.art').innerHTML=ICONS[genreOf(n)];
+   b.querySelector('.st').textContent=n;
+   b.querySelector('.sc').textContent=by.get(n)+' episode'+(by.get(n)===1?'':'s');
+   b.onclick=()=>{seriesSel=n;renderChips();renderLib();window.scrollTo(0,0)};
+   g.append(b);coverObs.observe(b);
+  });
+  return;
+ }
+ $('shelf').innerHTML='';
+ let list=(seriesSel==='All'?all:all.filter(x=>x.series===seriesSel)).slice().sort(sortF);
+ if(q)list=list.filter(x=>(x.series+' '+x.ep+' '+x.title).toLowerCase().includes(q));
+ $('count').textContent=`${list.length} episode${list.length===1?'':'s'}`+(seriesSel!=='All'?' · '+seriesSel:'');
+ if(!list.length){g.innerHTML='<div class="empty">No matching episodes.</div>';return}
+ const playing=curProg?curProg.item.url:null;
+ list.slice(0,300).forEach(it=>{
+  const b=document.createElement('button');b.className='ep'+(playing===it.url?' active':'');b.style.setProperty('--h',hash(it.series)%360);
+  b.innerHTML='<div class="n"></div><div class="tt"></div>';
+  b.querySelector('.n').textContent=it.series+(it.ep?' · '+it.ep:'');b.querySelector('.tt').textContent=it.title;
+  b.onclick=()=>playDemand(it);g.append(b);
+ });
+ if(list.length>300){const m=document.createElement('div');m.className='empty';m.textContent='Showing the first 300 — refine your search to see more.';g.append(m)}
+}
+$('search').addEventListener('input',renderLib);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('v-live').classList.contains('guide-expanded'))setGuideExpanded(false)});
+
+/* ---------- nav & clock ---------- */
+function setView(v){
+ $('v-live').classList.toggle('on',v==='live');
+ $('v-lib').classList.toggle('on',v==='lib');
+ document.querySelectorAll('nav button,.topnav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
+ window.scrollTo(0,0);
+ if(v==='lib'&&channels.length)renderLib();
+}
+document.querySelectorAll('nav button,.topnav button').forEach(b=>b.onclick=()=>setView(b.dataset.v));
+$('hSearch').onclick=()=>{setView('lib');seriesSel='All';renderChips();renderLib();setTimeout(()=>$('search').focus(),50)};
+$('share').onclick=async()=>{const t=curCh?curCh.name:'Archive TV';try{if(navigator.share)await navigator.share({title:'Archive TV',text:'Watching '+t,url:location.href});else{await navigator.clipboard.writeText(location.href);toast('Link copied')}}catch(e){}};
+function tick(){
+ $('clock').textContent=new Date().toLocaleTimeString([], {hour:'numeric',minute:'2-digit'});
+ if(!channels.length)return;
+ updateNow();
+ if(live&&curCh&&curProg&&Date.now()>=curProg.end+2000){
+  if(player.paused||player.ended)tune(curCh,true);
+  else{curProg=whatsOn(curCh,Date.now());updateInfo()}
+ }
+}
+setInterval(tick,5000);tick();
+
+/* ---------- boot ---------- */
+const metadataCache=new Map();
+const AD_SOURCES=['commercialpack1','640x240_videogame_commercials','Vintage_Commercials_Advertisements_80s','saturday-morning-cartoons-vol.-90','80-s-commercials-vol-2.-title-1'];
+const adSeen=new Set();
+setTimeout(()=>AD_SOURCES.forEach(id=>getMetadata(id).then(d=>{
+ const base='https://archive.org/download/'+id+'/';
+ const add=(d.result||[]).filter(f=>/\.(mp4|m4v|webm)$/i.test(f.name)&&!f.name.includes('.thumbs/')&&!/^(thumbnail|metadata)/i.test(f.format||'')&&!/512kb/i.test(f.name))
+  .map(f=>({url:base+enc(f.name),key:id+'|'+normKey(f.name).replace(/\b(tv commercial|tvc)\b/g,'').replace(/\s+/g,' ').trim(),dur:parseLen(f.length),size:+f.size||0}))
+  .filter(a=>{if(adSeen.has(a.key))return false;adSeen.add(a.key);return true});
+ add.forEach(a=>{a.long=a.dur>240||a.size>150e6}); // long = a whole commercial/broadcast reel: we jump into a random spot
+ const was=ads.length;ads=ads.concat(add);
+ if(breakOn&&!was&&ads.length)showSlate(true);
+}).catch(()=>{})),0);
+function getMetadata(id){
+ if(!metadataCache.has(id))metadataCache.set(id,fetch(`https://archive.org/metadata/${encodeURIComponent(id)}/files`).then(response=>{
+  if(!response.ok)throw new Error(`Archive.org returned ${response.status}`);
+  return response.json();
+ }));
+ return metadataCache.get(id);
+}
+Promise.allSettled(SOURCES.map(async source=>{
+ const data=await getMetadata(source.id);
+ const videoExt=/\.(mp4|m4v|webm)$/i, audioExt=/\.(mp3|m4a|aac|ogg|opus|wav|flac)$/i;
+ const candidates=(data.result||[])
+  .filter(f=>(!source.pathPrefix||f.name.startsWith(source.pathPrefix))&&(videoExt.test(f.name)||(source.kind==='audio'&&audioExt.test(f.name)))&&!f.name.includes('.thumbs/')&&!/^(thumbnail|metadata|item tile)/i.test(f.format||''))
+  .sort((a,b)=>{
+   // Prefer an encode with a declared audio stream when Archive.org exposes codec metadata.
+   const audioRank=f=>{const v=[f.audio_codec,f.audio,f.audio_sample_rate,f.audio_bitrate,f.sound].filter(x=>x!=null&&String(x).trim()!=='');
+    if(v.some(x=>/^(none|no|false|0)$/i.test(String(x).trim())))return 2;
+    if(v.length&&v.some(x=>!/^(none|no|false|0)$/i.test(String(x).trim())))return 0;
+    return 1};
+   const rank=f=>(/\.mp4$/i.test(f.name)?0:/\.m4v$/i.test(f.name)?1:/\.webm$/i.test(f.name)?2:3)+(/512kb|\blow\b/i.test(f.name+' '+(f.format||''))?5:0);
+   return audioRank(a)-audioRank(b)||rank(a)-rank(b)||(+b.size||0)-(+a.size||0);
+  });
+ const groups=new Map();
+ candidates.forEach(f=>{
+  const key=normKey(f.name);
+  if(!groups.has(key))groups.set(key,[]);
+  groups.get(key).push(f);
+ });
+ return [...groups.values()].map(group=>{
+  const item=parse(group[0],source);
+  item.alternates=group.slice(1).map(f=>source.url+enc(f.name));
+  return item;
+ });
+})).then(results=>{
+ const failed=[];
+ results.forEach((result,i)=>{
+  if(result.status==='fulfilled')all.push(...result.value);
+  else failed.push(SOURCES[i].label);
+ });
+ if(!all.length)throw new Error('No playable videos found. Archive.org may be unavailable.');
+ buildChannels();renderChips();renderLib();renderGuide();
+ const last=byId[store.get('da_last','1')]||channels[0];
+ tune(last);
+ if(failed.length)toast(`Loaded ${all.length} videos. ${failed.length} collection(s) unavailable.`);
+ else toast(`Loaded ${all.length} videos from ${SOURCES.length} collections.`);
+}).catch(e=>{
+ $('iTitle').textContent='Off the air';
+ $('iSub').textContent=e.message+'. Check your connection and reload.';
+});
+})();
+</script>
+<script>
+// Tells the chat window what is playing, so a small TV icon can show next to this person's name. Nothing is sent anywhere else.
+(function () {
+  var bc = ('BroadcastChannel' in window) ? new BroadcastChannel('retrochat-tv') : null;
+  var last = null, lastSent = 0, prevTitle = '';
+  function post(info) { try { if (window.tvBridge) window.tvBridge.report(info); else if (bc) bc.postMessage({ k: 'tv', info: info }); } catch (e) {} lastSent = Date.now(); }
+  function cur() {
+    var p = document.getElementById('player'); if (!p || !p.currentSrc) return null;
+    var t = ((document.getElementById('iTitle') || {}).textContent || '').trim(), s = ((document.getElementById('iSub') || {}).textContent || '').trim();
+    if (!t) return null;
+    if (t === 'Commercial break') t = prevTitle || t; else prevTitle = t;
+    return (s && s !== t ? t + ' — ' + s : t).replace(/\s+/g, ' ').slice(0, 80);
+  }
+  function tick() { var i = cur(); if (i !== last || Date.now() - lastSent > 20000) { last = i; post(i); } }
+  setInterval(tick, 4000); setTimeout(tick, 1500);
+  addEventListener('pagehide', function () { post(null); });
+})();
+</script>
+</body>
+</html>

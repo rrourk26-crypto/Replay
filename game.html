@@ -1,0 +1,660 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Games</title>
+<script>(function () { var t = null; try { t = new URLSearchParams(location.search).get('theme'); } catch (e) {} document.documentElement.setAttribute('data-theme', t === 'dark' ? 'dark' : 'light'); })();</script>
+<style>
+  :root { color-scheme: light; --bg:#ffffff; --bg2:#f2f3f5; --bg3:#e3e5e8; --text:#313338; --strong:#060607; --muted:#5c5e66; --line:#e1e2e4; --blurple:#5865f2; --blurple-h:#4752c4; --green:#248046; --danger:#da373c; --input:#ebedef; --font:"gg sans","Noto Sans","Segoe UI","Helvetica Neue",Helvetica,Arial,sans-serif; }
+  :root[data-theme="dark"] { color-scheme: dark; --bg:#313338; --bg2:#2b2d31; --bg3:#1e1f22; --text:#dbdee1; --strong:#f2f3f5; --muted:#949ba4; --line:#3f4147; --green:#23a55a; --danger:#f23f43; --input:#383a40; }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; background: var(--bg); color: var(--text); font: 14px/1.4 var(--font); overflow: hidden; }
+  button { font: inherit; cursor: pointer; border: 0; border-radius: 4px; padding: 6px 12px; background: var(--blurple); color: #fff; font-weight: 600; }
+  button:hover:not(:disabled) { background: var(--blurple-h); }
+  button:disabled { opacity: .45; cursor: default; }
+  button.sec { background: var(--bg3); color: var(--text); } button.sec:hover:not(:disabled) { background: var(--line); }
+  button.dng { background: var(--danger); }
+  select { font: inherit; background: var(--input); color: var(--text); border: 0; border-radius: 4px; padding: 6px 8px; }
+  #app { display: flex; height: 100%; }
+  #stage { flex: 1; min-width: 0; position: relative; background: #000; }
+  #game { position: absolute; inset: 0; }
+  #picker { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: var(--bg); padding: 20px; }
+  #drop { width: min(520px, 100%); border: 2px dashed var(--line); border-radius: 12px; padding: 28px 24px; text-align: center; background: var(--bg2); }
+  #drop.over { border-color: var(--blurple); }
+  #drop h2 { margin: 0 0 6px; color: var(--strong); font-size: 22px; }
+  #drop p { margin: 6px 0; color: var(--muted); }
+  #drop .row { display: flex; gap: 10px; justify-content: center; align-items: center; margin: 16px 0 6px; flex-wrap: wrap; }
+  #sysSel { max-width: 250px; }
+  #side { width: 280px; flex: none; background: var(--bg2); border-left: 1px solid var(--line); display: flex; flex-direction: column; min-height: 0; overflow-y: auto; }
+  #side.hide { display: none; }
+  .sh { padding: 10px 12px 4px; font-size: 12px; font-weight: 700; letter-spacing: .02em; color: var(--muted); text-transform: uppercase; display: flex; align-items: center; justify-content: space-between; }
+  .slot { display: flex; align-items: center; gap: 8px; margin: 3px 8px; padding: 6px 8px; border-radius: 6px; background: var(--bg); }
+  .slot .pn { width: 26px; height: 26px; border-radius: 50%; background: var(--blurple); color: #fff; font-weight: 700; font-size: 12px; display: flex; align-items: center; justify-content: center; flex: none; }
+  .slot.empty .pn { background: var(--bg3); color: var(--muted); }
+  .slot .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--strong); font-weight: 600; }
+  .slot.empty .nm { color: var(--muted); font-weight: 400; }
+  .slot small { color: var(--muted); display: block; font-weight: 400; font-size: 11px; }
+  .slot button { padding: 3px 8px; font-size: 12px; }
+  #inv { flex: none; overflow-y: auto; min-height: 64px; max-height: 190px; padding-bottom: 6px; }
+  .urow { display: flex; align-items: center; gap: 8px; margin: 2px 8px; padding: 5px 8px; border-radius: 6px; }
+  .urow:hover { background: var(--bg); }
+  .urow .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--strong); }
+  .urow button { padding: 3px 10px; font-size: 12px; }
+  .note { margin: 6px 12px; color: var(--muted); font-size: 12px; }
+  #foot { padding: 8px 12px 12px; border-top: 1px solid var(--line); font-size: 12px; color: var(--muted); }
+  #log { margin: 4px 12px 8px; font-size: 12px; color: var(--muted); max-height: 70px; overflow-y: auto; }
+  #log div { margin: 1px 0; }
+  body.guest #side, body.guest #toggle { display: none !important; }
+  #gstat { position: fixed; left: 8px; bottom: 8px; z-index: 60; background: rgba(0,0,0,.72); color: #fff; padding: 5px 10px; border-radius: 8px; font-size: 12px; display: none; align-items: center; gap: 8px; }
+  body.guest.started #gstat, body.guest #gstat { display: flex; } #gstat.ok span { color: #7ee787; } #gstat.bad span { color: #ff8a8a; } #gstat button { padding: 2px 8px; font-size: 12px; } #gstat i { opacity: .8; font-style: normal; }
+  #toggle { position: absolute; top: 8px; right: 8px; z-index: 50; opacity: .75; padding: 4px 8px; background: rgba(0,0,0,.55); }
+  #toggle:hover { opacity: 1; }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="stage">
+    <div id="game"></div>
+    <div id="picker">
+      <div id="drop">
+        <h2>🎮 Games</h2>
+        <p>Load a game ROM. Friends you invite can play along <b>without having the game</b> — they just watch your stream and their controller goes to you.</p>
+        <div class="row">
+          <button id="pick">Choose game file…</button>
+          <button id="biosBtn" class="sec" title="Add BIOS files for consoles that need them">BIOS files…</button>
+          <select id="sysSel" title="Console"></select>
+        </div>
+        <p id="pickInfo">…or drag a ROM file here.</p>
+        <p style="font-size:12px">The first time you play a console, its emulator (about 2-10 MB) is downloaded once and then kept on this computer.</p>
+        <input type="file" id="file" hidden>
+      </div>
+    </div>
+    <button id="toggle" class="sec" title="Show or hide the players panel">👥 Players</button>
+  </div>
+  <aside id="side">
+    <div class="sh"><span>Players</span>
+      <span style="text-transform:none;font-weight:500">up to <select id="maxSel"><option>1</option><option selected>2</option><option>3</option><option>4</option></select></span></div>
+    <div id="slots"></div>
+    <div class="sh"><span>Watching</span><label style="text-transform:none;font-weight:500"><input type="checkbox" id="allowWatch" checked> let people watch</label></div>
+    <div id="watchers"></div>
+    <div class="sh"><span>Invite from this chat room</span><button class="sec" id="refUsers" style="margin-left:auto">Refresh list</button></div>
+    <div id="inv"></div>
+    <div id="log"></div>
+    <div class="sh"><span>Saves</span><label style="text-transform:none;font-weight:500"><input type="checkbox" id="allowSave" checked> players can save / load</label></div>
+    <div id="saveBox" style="padding:2px 2px 8px">
+      <div style="display:flex;gap:6px;align-items:center"><select id="saveSlot"><option value="1">Slot 1</option><option value="2">Slot 2</option><option value="3">Slot 3</option></select>
+        <button id="saveBtn" title="Save the game right now">💾 Save</button><button id="loadBtn" class="sec" title="Go back to the saved moment">📂 Load</button></div>
+      <div class="small" id="saveInfo" style="font-size:11px;opacity:.75;margin-top:4px"></div>
+    </div>
+    <div class="sh"><span>Lowest delay</span></div>
+    <div style="padding:2px 12px 8px;font-size:13px">
+      <label><input type="checkbox" id="localMode"> Friends who have the <b>same game file</b> can run it on their own computer</label>
+      <div style="margin-top:6px">Fix drift every <select id="resyncSel"><option value="3">3 s</option><option value="5">5 s</option><option value="10" selected>10 s</option><option value="30">30 s</option><option value="0">Only at the start</option></select></div>
+      <div class="note" id="localInfo" style="margin-top:6px"></div>
+    </div>
+    <div class="sh"><span>My volume</span><span id="hostVolN" style="text-transform:none;font-weight:500"></span></div>
+    <div style="display:flex;align-items:center;gap:8px;padding:2px 2px 8px"><span id="hostVolIc">🔊</span><input type="range" id="hostVol" min="0" max="100" step="1" style="flex:1" title="How loud the game is on THIS computer. Your friends' volume is their own and is not changed by this."></div>
+    <div id="foot">You run the game on this computer, so keep this window open (it can sit behind other windows, but not minimized). Your friends see it live and need nothing installed.</div>
+  </aside>
+</div>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const bridge = window.gameBridge;
+const ICE = { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] };
+const sid = Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+
+/* ---------- consoles ---------- */
+// [core id, label, file extensions, players it usually supports, analog stick needed, on-screen controller layout for guests]
+const SYSTEMS = [
+  ['nes', 'Nintendo NES / Famicom', ['nes', 'fds', 'unf', 'unif'], 2, 0, 'basic'],
+  ['snes', 'Super Nintendo (SNES)', ['smc', 'sfc', 'fig', 'swc', 'bs'], 2, 0, 'snes'],
+  ['n64', 'Nintendo 64', ['n64', 'z64', 'v64'], 4, 1, 'n64'],
+  ['gb', 'Game Boy / Color', ['gb', 'gbc'], 2, 0, 'basic'],
+  ['gba', 'Game Boy Advance', ['gba'], 2, 0, 'gba'],
+  ['nds', 'Nintendo DS', ['nds'], 2, 0, 'snes'],
+  ['segaMD', 'Sega Genesis / Mega Drive', ['md', 'gen', 'smd'], 2, 0, 'md'],
+  ['segaMS', 'Sega Master System', ['sms'], 2, 0, 'basic'],
+  ['segaGG', 'Sega Game Gear', ['gg'], 2, 0, 'basic'],
+  ['sega32x', 'Sega 32X', ['32x'], 2, 0, 'md'],
+  ['segaCD', 'Sega CD', [], 2, 0, 'md'],
+  ['segaSaturn', 'Sega Saturn', [], 2, 1, 'full'],
+  ['psx', 'PlayStation', ['pbp', 'chd', 'cue'], 2, 1, 'full'],
+  ['pce', 'PC Engine / TurboGrafx-16', ['pce'], 2, 0, 'basic'],
+  ['atari2600', 'Atari 2600', ['a26'], 2, 0, 'basic'],
+  ['atari7800', 'Atari 7800', ['a78'], 2, 0, 'basic'],
+  ['lynx', 'Atari Lynx', ['lnx'], 2, 0, 'basic'],
+  ['jaguar', 'Atari Jaguar', ['j64', 'jag'], 2, 0, 'basic'],
+  ['coleco', 'ColecoVision', ['col'], 2, 0, 'basic'],
+  ['ws', 'WonderSwan', ['ws', 'wsc'], 1, 0, 'basic'],
+  ['ngp', 'Neo Geo Pocket', ['ngp', 'ngc'], 2, 0, 'basic'],
+  ['vb', 'Virtual Boy', ['vb'], 1, 0, 'basic'],
+  ['arcade', 'Arcade (MAME / FinalBurn)', [], 2, 0, 'snes'],
+  ['3do', '3DO', [], 2, 0, 'snes'],
+];
+const sysSel = $('sysSel');
+sysSel.append(new Option('Detect from file type', ''));
+for (const s of SYSTEMS) sysSel.append(new Option(s[1], s[0]));
+try { const last = localStorage.getItem('gameSys'); if (last) sysSel.value = last; } catch (e) {}
+function detectSystem(name) {
+  const ext = String(name).split('.').pop().toLowerCase();
+  for (const s of SYSTEMS) if (s[2].includes(ext)) return s[0];
+  return '';
+}
+
+/* ---------- state ---------- */
+let emu = null, started = false, sys = null, gameName = '', maxPlayers = 2;
+let romHash = '';              // SHA-256 of the game file (friends with the identical file can run it locally)
+let JOIN = null;               // set when this window was opened to join a friend's game using my own copy of the file
+try { const j = new URLSearchParams(location.search).get('join'); if (j) JOIN = JSON.parse(j); } catch (e) {}
+async function hashFile(file) {
+  if (file.size > 300 * 1048576 || !(crypto && crypto.subtle)) return '';
+  const d = await crypto.subtle.digest('SHA-256', await file.arrayBuffer());
+  return [...new Uint8Array(d)].map(b => b.toString(16).padStart(2, '0')).join('');
+}
+const peers = new Map();     // chat name -> { name, slot, pc, dc, q, ready, held:Set, state }
+const pending = new Map();   // chat name -> timer (invited, no answer yet)
+let chatUsers = [], myName = '';
+const declined = new Set();
+const slotOf = n => (peers.get(n) || {}).slot;
+// Spectators ("Watch Game") live in the same peers map with slot -1: they get the video and sound but never any input.
+const MAX_WATCH = 10;
+const playerCount = () => [...peers.values()].filter(e => !e.watch).length;
+const watcherCount = () => [...peers.values()].filter(e => e.watch).length;
+
+function say(t) { const l = $('log'); const d = document.createElement('div'); d.textContent = t; l.append(d); while (l.children.length > 40) l.firstChild.remove(); l.scrollTop = l.scrollHeight; }
+const send = (to, k, d) => { if (bridge) bridge.send({ to, k, d: d || {} }); };
+
+/* ---------- audio tap: copy the emulator's sound into a MediaStream so guests can hear it ---------- */
+/* my own volume: the game's sound goes  node -> volume -> speakers  here, and  node -> stream  (full level) for friends,
+   so turning me down never turns my friends down. The level is remembered between sessions. */
+const vol = { gain: null, v: 0.7 };
+try { const sv = localStorage.getItem('gameVol'); if (sv !== null && isFinite(+sv)) vol.v = Math.max(0, Math.min(1, +sv)); } catch (e) {}
+function applyVol() {
+  if (vol.gain) { try { vol.gain.gain.value = vol.v; } catch (e) {} }
+  const s = $('hostVol'); if (s) s.value = String(Math.round(vol.v * 100));
+  const n = $('hostVolN'); if (n) n.textContent = Math.round(vol.v * 100) + '%';
+  const ic = $('hostVolIc'); if (ic) ic.textContent = vol.v === 0 ? '🔇' : vol.v < 0.4 ? '🔉' : '🔊';
+}
+$('hostVol').addEventListener('input', e => setVol(+e.target.value / 100));
+function setVol(v, save) {
+  vol.v = Math.max(0, Math.min(1, v)); applyVol();
+  if (save !== false) { try { localStorage.setItem('gameVol', String(vol.v)); } catch (e) {} }
+}
+const tap = { ctx: null, dest: null, track: null, seen: new WeakSet() };
+function onAudioTrack(tr) {
+  tap.track = tr;
+  for (const e of peers.values()) {
+    if (e.aSender) { e.aSender.replaceTrack(tr).catch(() => {}); }
+    else { try { e.aSender = e.pc.addTrack(tr, e.stream); } catch (err) {} }
+  }
+}
+function setTapContext(ctx) {
+  if (tap.ctx === ctx && tap.dest) return;
+  tap.ctx = ctx; tap.dest = ctx.createMediaStreamDestination();
+  const t = tap.dest.stream.getAudioTracks()[0]; if (t) onAudioTrack(t);
+}
+(function installAudioTap() {
+  const orig = AudioNode.prototype.connect;
+  AudioNode.prototype.connect = function (dest, ...rest) {
+    const res = orig.call(this, dest, ...rest);
+    try {
+      if (dest instanceof AudioDestinationNode && !tap.seen.has(this)) {
+        tap.seen.add(this);
+        setTapContext(dest.context);
+        orig.call(this, tap.dest);                                   // friends get the sound at full level
+        try {                                                        // my speakers go through my volume control
+          if (!vol.gain || vol.gain.context !== dest.context) { vol.gain = dest.context.createGain(); orig.call(vol.gain, dest); applyVol(); }
+          orig.call(this, vol.gain); this.disconnect(dest);
+        } catch (e) {}
+      }
+    } catch (e) {}
+    return res;
+  };
+})();
+function audioFallback() {   // if nothing connected to the speakers in a way we could see, try EmulatorJS' own audio objects
+  if (tap.track || !emu) return;
+  try {
+    const al = emu.Module && emu.Module.AL && emu.Module.AL.currentCtx;
+    if (al && al.audioCtx && al.gain) { setTapContext(al.audioCtx); al.gain.connect(tap.dest); return; }
+    const gm = emu.gameManager;
+    if (gm && gm.audioNode && gm.audioContext) { setTapContext(gm.audioContext); gm.audioNode.connect(tap.dest); }
+  } catch (e) {}
+}
+
+/* ---------- load a game ---------- */
+$('pick').onclick = () => $('file').click();
+$('file').onchange = () => { const f = $('file').files[0]; if (f) loadRom(f); };
+const drop = $('drop');
+['dragenter', 'dragover'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('over'); }));
+['dragleave', 'drop'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('over'); }));
+drop.addEventListener('drop', e => { const f = e.dataTransfer.files[0]; if (f) loadRom(f); });
+
+/* ---------- BIOS files: kept in the app's data folder, one folder per console ---------- */
+// [console id, [file names the emulator looks for], needed?]
+const BIOS_INFO = {
+  psx: ['PlayStation', 'scph5501.bin (US), scph5500.bin (Japan), scph5502.bin (Europe)', 'recommended'],
+  segaSaturn: ['Sega Saturn', 'saturn_bios.bin', 'recommended'],
+  segaCD: ['Sega CD', 'bios_CD_U.bin (US), bios_CD_E.bin (Europe), bios_CD_J.bin (Japan)', 'required'],
+  gba: ['Game Boy Advance', 'gba_bios.bin', 'optional'],
+  nds: ['Nintendo DS', 'bios7.bin, bios9.bin, firmware.bin (put all three in one .zip)', 'optional'],
+  nes: ['NES / Famicom Disk System', 'disksys.rom (only for .fds disk games)', 'optional'],
+  atari7800: ['Atari 7800', '7800 BIOS (U).rom', 'recommended'],
+  lynx: ['Atari Lynx', 'lynxboot.img', 'required'],
+  coleco: ['ColecoVision', 'colecovision.rom', 'required'],
+  '3do': ['3DO', 'panafz10.bin', 'required'],
+  arcade: ['Arcade (Neo Geo etc.)', 'neogeo.zip (keep it zipped)', 'required for Neo Geo'],
+};
+let biosState = { dir: '', files: {} };
+async function biosRefresh() { try { biosState = await (await fetch('/bios-api/list', { cache: 'no-store' })).json(); } catch (e) {} return biosState; }
+async function biosPut(sysId, file) {
+  const name = file.name.replace(/[^\w.\- ()]/g, '_').replace(/^[^\w]+/, '') || 'bios.bin';
+  const r = await fetch('/bios-api/' + sysId + '/' + encodeURIComponent(name), { method: 'PUT', headers: { 'x-bios': '1' }, body: file });
+  if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || 'Upload failed');
+}
+async function biosDelete(sysId, name) { await fetch('/bios-api/' + sysId + '/' + encodeURIComponent(name), { method: 'DELETE', headers: { 'x-bios': '1' } }); }
+async function biosDialog() {
+  await biosRefresh();
+  const ov = document.createElement('div');
+  ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:100;display:flex;align-items:center;justify-content:center;padding:16px';
+  const box = document.createElement('div');
+  box.style.cssText = 'background:var(--bg);color:var(--text);border-radius:10px;width:min(640px,100%);max-height:90vh;overflow:auto;padding:16px 18px;box-shadow:0 10px 40px rgba(0,0,0,.5)';
+  ov.append(box); ov.onclick = e => { if (e.target === ov) ov.remove(); };
+  const draw = () => {
+    box.innerHTML = '';
+    const h = document.createElement('h2'); h.textContent = 'BIOS files'; h.style.cssText = 'margin:0 0 6px;color:var(--strong)'; box.append(h);
+    const p = document.createElement('p'); p.style.cssText = 'color:var(--muted);font-size:13px;margin:0 0 10px';
+    p.textContent = 'Some consoles need a BIOS file from a console you own. Add it once and it is used automatically. If a console needs several files, put them in one .zip. Files are stored in: ' + biosState.dir;
+    box.append(p);
+    for (const id of Object.keys(BIOS_INFO)) {
+      const [label, names, need] = BIOS_INFO[id], have = biosState.files[id] || [];
+      const row = document.createElement('div'); row.style.cssText = 'border-top:1px solid var(--line);padding:8px 0;display:flex;gap:10px;align-items:center';
+      const info = document.createElement('div'); info.style.cssText = 'flex:1;min-width:0';
+      const t = document.createElement('div'); t.innerHTML = '<b></b> <span style="font-size:11px;color:var(--muted)"></span>'; t.firstChild.textContent = label; t.lastChild.textContent = '(' + need + ')'; info.append(t);
+      const n = document.createElement('div'); n.style.cssText = 'font-size:12px;color:var(--muted);word-break:break-word'; n.textContent = 'Looks for: ' + names; info.append(n);
+      const st = document.createElement('div'); st.style.cssText = 'font-size:12px;margin-top:2px;color:' + (have.length ? 'var(--green,#23a559)' : 'var(--muted)');
+      st.textContent = have.length ? '✓ Installed: ' + have.join(', ') : 'Not added'; info.append(st);
+      const add = document.createElement('button'); add.textContent = have.length ? 'Replace…' : 'Add…';
+      const inp = document.createElement('input'); inp.type = 'file'; inp.hidden = true;
+      add.onclick = () => inp.click();
+      inp.onchange = async () => {
+        const f = inp.files[0]; if (!f) return;
+        try { for (const old of have) await biosDelete(id, old); await biosPut(id, f); await biosRefresh(); draw(); }
+        catch (e) { st.style.color = 'var(--danger)'; st.textContent = String(e.message || e); }
+      };
+      row.append(info, add, inp);
+      if (have.length) { const rm = document.createElement('button'); rm.className = 'sec'; rm.textContent = 'Remove'; rm.onclick = async () => { for (const old of have) await biosDelete(id, old); await biosRefresh(); draw(); }; row.append(rm); }
+      box.append(row);
+    }
+    const c = document.createElement('div'); c.style.cssText = 'text-align:right;margin-top:10px';
+    const cb = document.createElement('button'); cb.textContent = 'Done'; cb.onclick = () => ov.remove(); c.append(cb); box.append(c);
+  };
+  draw(); document.body.append(ov);
+}
+$('biosBtn').onclick = biosDialog;
+
+async function loadRom(file) {
+  if (JOIN) {
+    $('pickInfo').style.color = ''; $('pickInfo').textContent = 'Checking that this is the same file…';
+    let hh = ''; try { hh = await hashFile(file); } catch (e) {}
+    if (!hh || hh !== JOIN.rom) { $('pickInfo').textContent = 'That is not the exact same file as ' + JOIN.host + ' is using' + (hh ? ' (the contents differ)' : ' (it could not be checked)') + '. Choose the identical file, or close this window and join the normal way (no file needed).'; $('pickInfo').style.color = 'var(--danger)'; return; }
+    sysSel.value = JOIN.sys; romHash = hh;
+  } else { romHash = ''; hashFile(file).then(h => { romHash = h; localInfoUpd(); }).catch(() => {}); }
+  return loadRomReal(file);
+}
+function loadRomReal(file) {
+  const id = sysSel.value || detectSystem(file.name);
+  if (!id) { $('pickInfo').textContent = 'Not sure which console “' + file.name + '” is for — pick it from the list, then choose the file again.'; $('pickInfo').style.color = 'var(--danger)'; return; }
+  try { localStorage.setItem('gameSys', sysSel.value); } catch (e) {}
+  const info = SYSTEMS.find(s => s[0] === id);
+  sys = { id, label: info ? info[1] : id, analog: !!(info && info[4]), pad: (info && info[5]) || 'basic' };
+  gameName = file.name.replace(/\.[^.]+$/, '');
+  maxPlayers = info ? info[3] : 2; $('maxSel').value = String(maxPlayers);
+  $('picker').style.display = 'none';
+  document.title = gameName + ' - Games';
+  window.EJS_player = '#game';
+  window.EJS_core = id;
+  window.EJS_gameUrl = file;
+  window.EJS_gameName = gameName;
+  window.EJS_pathtodata = location.origin + '/emulatorjs/data/';
+  window.EJS_startOnLoaded = true;
+  window.EJS_color = '#5865f2';
+  window.EJS_gameID = hashName(gameName);      // each game keeps its own settings and saves
+  window.EJS_fixedSaveInterval = 10000;        // in-game (battery) saves are written out every 10 seconds
+  window.EJS_volume = 1;      // the game's own level stays at full; my volume control (and friends' volume) is separate
+  window.EJS_threads = false;
+  window.EJS_onGameStart = onGameStart;
+  biosRefresh().then(b => {      // use the BIOS you added for this console, if any
+    const have = (b.files && b.files[id]) || [];
+    if (have.length) window.EJS_biosUrl = location.origin + '/bios/' + id + '/' + encodeURIComponent(have.find(n => /\.zip$/i.test(n)) || have[0]);
+    const s = document.createElement('script');
+    s.src = '/emulatorjs/data/loader.js';
+    document.body.append(s);
+  });
+}
+
+/* ---------- save states (kept on this computer, per game, survive restarts) ---------- */
+function hashName(s) { let h = 7; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) % 2147483000; return h + 1; }
+const saveDB = () => new Promise((res, rej) => { const r = indexedDB.open('retro-chat-saves', 1); r.onupgradeneeded = () => r.result.createObjectStore('states'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+const saveKey = slot => (sys ? sys.id : '?') + ':' + gameName + ':' + slot;
+async function dbPut(key, val) { const db = await saveDB(); return new Promise((res, rej) => { const t = db.transaction('states', 'readwrite'); t.objectStore('states').put(val, key); t.oncomplete = () => res(); t.onerror = () => rej(t.error); }); }
+async function dbGet(key) { const db = await saveDB(); return new Promise((res, rej) => { const q = db.transaction('states').objectStore('states').get(key); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); }); }
+async function saveSlot(slot, who) {
+  if (!started || !emu || !emu.gameManager) return { ok: false, text: 'The game is not running yet.' };
+  try {
+    const st = emu.gameManager.getState(); if (!st || !st.length) throw new Error('empty');
+    await dbPut(saveKey(slot), { ts: Date.now(), by: who || 'host', data: new Uint8Array(st) });
+    showSaveInfo(); const t = 'Saved to slot ' + slot + (who ? ' by ' + who : '') + '.'; say(t); return { ok: true, text: t };
+  } catch (e) { return { ok: false, text: 'Could not save: ' + (e.message || e) }; }
+}
+async function loadSlot(slot, who) {
+  if (!started || !emu || !emu.gameManager) return { ok: false, text: 'The game is not running yet.' };
+  try {
+    const r = await dbGet(saveKey(slot)); if (!r) return { ok: false, text: 'Slot ' + slot + ' is empty.' };
+    emu.gameManager.loadState(r.data);
+    const t = 'Loaded slot ' + slot + (who ? ' (by ' + who + ')' : '') + '.'; say(t); return { ok: true, text: t };
+  } catch (e) { return { ok: false, text: 'Could not load: ' + (e.message || e) }; }
+}
+async function showSaveInfo() {
+  const slot = $('saveSlot').value; let t = '';
+  try { const r = await dbGet(saveKey(slot)); t = r ? 'Slot ' + slot + ' saved ' + new Date(r.ts).toLocaleString() + (r.by && r.by !== 'host' ? ' by ' + r.by : '') : 'Slot ' + slot + ' is empty.'; } catch (e) {}
+  $('saveInfo').textContent = t;
+}
+$('saveSlot').onchange = showSaveInfo;
+$('saveBtn').onclick = async () => { const r = await saveSlot($('saveSlot').value); if (!r.ok) say(r.text); };
+$('loadBtn').onclick = async () => { const r = await loadSlot($('saveSlot').value); if (!r.ok) say(r.text); };
+let autoSaveIv = 0;
+function startAutoSave() {      // a safety copy every 2 minutes in slot "auto", and when the window closes
+  clearInterval(autoSaveIv); autoSaveIv = setInterval(() => { if (started) saveSlot('auto').catch(() => {}); }, 120000);
+}
+window.addEventListener('beforeunload', () => { try { if (started && emu && emu.gameManager) { emu.gameManager.saveSaveFiles(); saveSlot('auto').catch(() => {}); } } catch (e) {} });
+function onGameStart() {
+  startAutoSave(); setTimeout(showSaveInfo, 500);
+  emu = window.EJS_emulator; started = true; hookInput(); localInfoUpd();
+  try { const t0 = Date.now(); emu.setVolume = function (v) { if (Date.now() - t0 > 3000) setVol(+v || 0); };  /* EmulatorJS' own slider drives the same remembered level (its start-up calls are ignored) */ } catch (e) {}
+  setTimeout(() => { try { emu.volume = vol.v; emu.muted = vol.v === 0; emu.frontend && emu.frontend.updateVolumeSliderState && emu.frontend.updateVolumeSliderState(vol.v); } catch (e) {} }, 800);
+  if (JOIN) { bridge && bridge.send({ k: 'activity', game: gameName, system: sys ? sys.label : '', joined: JOIN.host }); send(JOIN.host, 'game-accept', { sid: JOIN.sid, local: true }); gstat('Game loaded — connecting to ' + JOIN.host + '…'); return; }
+  if (bridge) bridge.send({ k: 'activity', game: gameName, system: sys ? sys.label : '' });     // chat shows a controller icon next to my name
+  setTimeout(audioFallback, 2500);
+  say('Game running. Invite friends from the list.');
+  render();
+}
+
+/* ---------- the video we stream: the emulator's canvas ---------- */
+let vstream = null;
+function videoTrack() {
+  if (vstream) return vstream.getVideoTracks()[0];
+  const c = emu && emu.frontend && emu.frontend.canvas;
+  if (!c || !c.captureStream) return null;
+  vstream = c.captureStream(60);
+  const t = vstream.getVideoTracks()[0]; if (t) t.contentHint = 'motion';
+  return t;
+}
+
+/* ---------- players ---------- */
+function onWatch(from) {
+  if (!started) return send(from, 'game-end', { sid, reason: 'No game is running right now.' });
+  if (!$('allowWatch').checked) return send(from, 'game-end', { sid, reason: 'The host is not letting people watch.' });
+  if (peers.has(from)) return;
+  if (watcherCount() >= MAX_WATCH) return send(from, 'game-end', { sid, reason: 'Too many people are watching already.' });
+  startPeer(from, -1, true);
+}
+function freeSlot() {
+  const used = new Set([...peers.values()].map(p => p.slot));
+  for (let i = 1; i < maxPlayers; i++) if (!used.has(i)) return i;
+  return -1;
+}
+function invite(name) {
+  if (!started || peers.has(name) || pending.has(name)) return;
+  if (playerCount() + pending.size >= maxPlayers - 1) { say('All player slots are taken. Raise the player limit at the top, or kick someone.'); return; }
+  declined.delete(name);
+  pending.set(name, setTimeout(() => { pending.delete(name); say(name + ' did not answer.'); render(); }, 60000));
+  send(name, 'game-invite', { sid, game: gameName, system: sys.label, max: maxPlayers, local: $('localMode').checked && !!romHash, rom: romHash, sysId: sys.id });
+  say('Invited ' + name + '.'); render();
+}
+function onAccept(from, d) {
+  if (!pending.has(from)) return;
+  clearTimeout(pending.get(from)); pending.delete(from);
+  const slot = freeSlot();
+  if (slot < 0) { send(from, 'game-end', { sid, reason: 'The game is full.' }); say(from + ' tried to join but the game is full.'); return render(); }
+  startPeer(from, slot, false, !!(d && d.local) && $('localMode').checked && !!romHash);
+}
+function startPeer(name, slot, watch, local) {
+  const pc = new RTCPeerConnection(ICE);
+  const e = { name, slot, watch: !!watch, pc, dc: null, q: [], ready: false, held: new Set(), local: !!local, sync: null, state: 'connecting', stream: new MediaStream(), aSender: null, vSender: null, dt: 0 };
+  peers.set(name, e);
+  pc.onicecandidate = ev => { if (ev.candidate) send(name, 'game-hice', { sid, c: ev.candidate.toJSON() }); };
+  pc.onconnectionstatechange = () => {
+    const s = pc.connectionState;
+    if (s === 'connected') { e.state = 'playing'; say(e.watch ? name + ' is watching.' : name + ' joined as Player ' + (slot + 1) + (e.local ? ' (using their own copy of the game).' : '.')); tune(e); render(); }
+    else if (s === 'failed' || s === 'closed') dropPeer(name, 'connection lost');
+    else if (s === 'disconnected') { clearTimeout(e.dt); e.dt = setTimeout(() => { if (pc.connectionState === 'disconnected') dropPeer(name, 'connection lost'); }, 6000); }
+  };
+  if (!watch) { e.dc = pc.createDataChannel('input', { ordered: true }); e.dc.onmessage = ev => onInput(e, ev.data); }
+  if (local) { e.sync = pc.createDataChannel('sync', { ordered: true }); e.dc.onopen = () => { setTimeout(() => sendState(e), 300); }; }
+  else {
+    const vt = videoTrack(); if (vt) e.vSender = pc.addTrack(vt, e.stream);
+    if (tap.track) e.aSender = pc.addTrack(tap.track, e.stream);
+  }
+  pc.onnegotiationneeded = async () => {
+    if (pc.signalingState !== 'stable') return;
+    try {
+      await pc.setLocalDescription(await pc.createOffer());
+      send(name, 'game-offer', { sid, sdp: pc.localDescription.toJSON(), slot, watch: !!watch, local: !!local, max: maxPlayers, game: gameName, analog: sys.analog, pad: sys.pad });
+    } catch (err) { dropPeer(name, 'could not connect'); }
+  };
+  render();
+}
+function tune(e) {
+  try {
+    if (!e.vSender) return;
+    const p = e.vSender.getParameters(); if (!p.encodings || !p.encodings.length) p.encodings = [{}];
+    p.encodings[0].maxBitrate = 6000000; p.encodings[0].maxFramerate = 60; p.degradationPreference = 'maintain-framerate';
+    p.encodings[0].priority = 'high'; p.encodings[0].networkPriority = 'high';
+    e.vSender.setParameters(p).catch(() => {});
+    if (e.aSender) { const a = e.aSender.getParameters(); if (!a.encodings || !a.encodings.length) a.encodings = [{}]; a.encodings[0].priority = 'high'; a.encodings[0].networkPriority = 'high'; e.aSender.setParameters(a).catch(() => {}); }
+  } catch (err) {}
+}
+async function onAnswer(from, d) {
+  const e = peers.get(from); if (!e || !d || !d.sdp || d.sid !== sid) return;
+  try {
+    await e.pc.setRemoteDescription(d.sdp); e.ready = true;
+    for (const c of e.q) await e.pc.addIceCandidate(c).catch(() => {});
+    e.q = [];
+  } catch (err) { dropPeer(from, 'could not connect'); }
+}
+function onIce(from, d) {
+  const e = peers.get(from); if (!e || !d || !d.c) return;
+  if (e.ready) e.pc.addIceCandidate(d.c).catch(() => {}); else e.q.push(d.c);
+}
+function releaseAll(e) {
+  if (!emu || !emu.gameManager) return;
+  for (const idx of e.held) { try { (emu.gameManager.rawInput || emu.gameManager.simulateInput.bind(emu.gameManager))(e.slot, idx, 0); } catch (err) {} }
+  e.held.clear();
+}
+function dropPeer(name, why, notify) {
+  const e = peers.get(name); if (!e) return;
+  peers.delete(name); clearTimeout(e.dt);
+  releaseAll(e);
+  try { e.dc && e.dc.close(); } catch (err) {} try { e.pc.close(); } catch (err) {}
+  if (notify) send(name, 'game-end', { sid, reason: notify === true ? 'The host removed you from the game.' : notify });
+  say(name + ' left (' + why + ').'); render();
+}
+// guest button presses arrive as "index,value" (0-15 = buttons, 16-23 = analog stick). Menu / save-state hotkeys (24+) are never accepted.
+function onInput(e, data) {
+  if (e.watch) return;
+  if (typeof data === 'string' && data.charCodeAt(0) === 112 && data.charCodeAt(1) === 44) {       // "p,<time>" ping from the player: echo it straight back
+    try { if (e.dc && e.dc.readyState === 'open' && data.length < 24) e.dc.send('o' + data.slice(1)); } catch (err) {}
+    return;
+  }
+  if (data === 'r') { if (e.local && Date.now() - (e.lastRs || 0) > 2500) { e.lastRs = Date.now(); sendState(e); } return; }       // a local player asked to be re-synced
+  if (typeof data === 'string' && /^[sl],[123]$/.test(data)) {         // a player pressed Save / Load
+    const reply = t => { try { if (e.dc && e.dc.readyState === 'open') e.dc.send('m,' + t); } catch (err) {} };
+    if (!$('allowSave').checked) return reply('The host has turned off saving and loading for players.');
+    (data[0] === 's' ? saveSlot(data[2], e.name) : loadSlot(data[2], e.name)).then(r => reply(r.text));
+    return;
+  }
+  const m = /^(\d{1,2}),(-?\d{1,5})$/.exec(String(data)); if (!m || !emu || !emu.gameManager || !started) return;
+  const idx = +m[1], val = +m[2]; if (idx > 23) return;
+  const v = idx >= 16 ? Math.max(0, Math.min(32767, val)) : (val ? 1 : 0);
+  try { (emu.gameManager.rawInput || emu.gameManager.simulateInput.bind(emu.gameManager))(e.slot, idx, v); } catch (err) { return; }
+  if (v) e.held.add(idx); else e.held.delete(idx);
+  for (const o of peers.values()) if (o !== e && o.local && o.dc && o.dc.readyState === 'open') { try { o.dc.send('x,' + e.slot + ',' + idx + ',' + v); } catch (err) {} }   // other local players need to see it too
+}
+
+/* ---------- "both have the game" mode: only button presses travel; the host's game is the master and re-syncs the others ---------- */
+const MAX_STATE = 3 * 1048576;
+let stateId = 0, bigWarned = false, resyncT = 0;
+function localInfoUpd() {
+  const i = $('localInfo'); if (!i) return;
+  const n = [...peers.values()].filter(e => e.local).length;
+  i.textContent = !romHash ? (started || sys ? 'This game file is too big to check, so only the normal stream is available.' : 'Load a game first.') : n ? n + ' player' + (n > 1 ? 's' : '') + ' running their own copy.' : $('localMode').checked ? 'Invites now offer a "use my own copy" choice. Both of you must use the identical game file (and BIOS if the console needs one).' : 'Off: friends watch your stream (they need nothing).';
+}
+function hookInput() {
+  const gm = emu && emu.gameManager; if (!gm || gm.rawInput) return;
+  const orig = gm.simulateInput.bind(gm); gm.rawInput = orig;
+  gm.simulateInput = function (p, i, v) {
+    if (JOIN) { if (p === 0 && i <= 23) { orig(JOIN.slot || 0, i, v); guestOut(i, v); return; } return orig(p, i, v); }
+    orig(p, i, v);
+    if (p === 0 && i <= 23) for (const e of peers.values()) if (e.local && e.dc && e.dc.readyState === 'open') { try { e.dc.send('x,0,' + i + ',' + v); } catch (err) {} }
+  };
+}
+function sendState(e) {
+  if (!e.local || !e.sync || e.sync.readyState !== 'open' || !emu || !started) return false;
+  let st; try { st = emu.gameManager.getState(); } catch (err) { return false; }
+  if (!st || !st.length) return false;
+  if (st.length > MAX_STATE) { if (!bigWarned) { bigWarned = true; say('This console\'s game state is large (' + Math.round(st.length / 1048576) + ' MB), so players on their own copy are only synced at the start and when they press Re-sync.'); } if (e.synced) return false; }
+  e.synced = true;
+  try { e.sync.send(JSON.stringify({ s: ++stateId, n: st.length })); for (let o = 0; o < st.length; o += 16000) e.sync.send(st.slice(o, o + 16000)); } catch (err) { return false; }
+  return true;
+}
+function resyncTimer() {
+  clearInterval(resyncT); const s = +$('resyncSel').value; if (!s) return;
+  resyncT = setInterval(() => { for (const e of peers.values()) if (e.local && !(bigWarned && e.synced)) sendState(e); }, s * 1000);
+}
+$('resyncSel').onchange = resyncTimer; $('localMode').onchange = () => { localInfoUpd(); try { localStorage.setItem('gameLocalMode', $('localMode').checked ? '1' : '0'); } catch (e) {} };
+try { $('localMode').checked = localStorage.getItem('gameLocalMode') === '1'; } catch (e) {}
+resyncTimer(); localInfoUpd();
+
+/* ---------- joining with my own copy (this window was opened by the chat to join a friend's game) ---------- */
+let gpc = null, gdc = null, gq = [], gready = false, gAsm = null, lastSync = 0;
+function guestOut(i, v) { if (gdc && gdc.readyState === 'open') try { gdc.send(i + ',' + v); } catch (e) {} }
+function gstat(t, cls) { const s = $('gstat'); if (!s) return; s.firstChild.textContent = t; s.className = cls || ''; }
+async function guestOffer(from, d) {
+  if (!JOIN || from !== JOIN.host || !d || d.sid !== JOIN.sid || !d.sdp || d.sdp.type !== 'offer' || String(d.sdp.sdp).length > 60000) return;
+  try {
+    JOIN.slot = Math.max(0, Math.min(3, parseInt(d.slot, 10) || 1));
+    try { if (gpc) gpc.close(); } catch (e) {}
+    const pc = gpc = new RTCPeerConnection(ICE); gready = false; gq = [];
+    pc.onicecandidate = ev => { if (ev.candidate) send(JOIN.host, 'game-gice', { sid: JOIN.sid, c: ev.candidate.toJSON() }); };
+    pc.onconnectionstatechange = () => { const s = pc.connectionState; if (s === 'connected') gstat('Connected — playing as Player ' + (JOIN.slot + 1), 'ok'); else if (s === 'failed' || s === 'closed') gstat('Connection lost.', 'bad'); };
+    pc.ondatachannel = ev => {
+      const ch = ev.channel;
+      if (ch.label === 'input') {
+        gdc = ch;
+        ch.onopen = () => { const ping = () => { if (gdc && gdc.readyState === 'open') try { gdc.send('p,' + Math.round(performance.now())); } catch (e) {} }; ping(); setInterval(ping, 2000); };
+        ch.onmessage = m => {
+          const t = m.data; if (typeof t !== 'string') return;
+          if (t[0] === 'o') { const rtt = Math.round(performance.now() - Number(t.slice(2))); if (rtt >= 0 && rtt < 5000) $('gping').textContent = rtt + ' ms'; return; }
+          const x = /^x,([0-3]),(\d{1,2}),(-?\d{1,5})$/.exec(t);
+          if (x && emu && emu.gameManager && +x[1] !== JOIN.slot) { try { (emu.gameManager.rawInput || emu.gameManager.simulateInput.bind(emu.gameManager))(+x[1], +x[2], +x[3]); } catch (e) {} }
+        };
+      } else if (ch.label === 'sync') {
+        ch.binaryType = 'arraybuffer';
+        ch.onmessage = m => {
+          if (typeof m.data === 'string') { try { const h = JSON.parse(m.data); if (h && h.n > 0 && h.n <= MAX_STATE * 4) gAsm = { n: h.n, got: 0, parts: [] }; } catch (e) {} return; }
+          if (!gAsm) return; gAsm.parts.push(new Uint8Array(m.data)); gAsm.got += m.data.byteLength;
+          if (gAsm.got >= gAsm.n) {
+            const buf = new Uint8Array(gAsm.n); let o = 0; for (const p of gAsm.parts) { buf.set(p.subarray(0, Math.max(0, Math.min(p.length, gAsm.n - o))), o); o += p.length; } gAsm = null;
+            try { emu.gameManager.loadState(buf); lastSync = Date.now(); $('gsync').textContent = 'synced'; } catch (e) { $('gsync').textContent = 'sync failed'; }
+          }
+        };
+      }
+    };
+    await pc.setRemoteDescription(d.sdp); gready = true; for (const c of gq) await pc.addIceCandidate(c).catch(() => {}); gq = [];
+    await pc.setLocalDescription(await pc.createAnswer());
+    send(JOIN.host, 'game-answer', { sid: JOIN.sid, sdp: pc.localDescription.toJSON() });
+  } catch (e) { gstat('Could not connect to the host.', 'bad'); }
+}
+if (JOIN) {
+  document.body.classList.add('guest');
+  document.title = 'Joining ' + JOIN.host + ' - Games';
+  $('pickInfo').textContent = 'Choose your copy of “' + JOIN.name + '” to join ' + JOIN.host + '. It must be exactly the same file.';
+  $('drop').querySelector('p').innerHTML = '<b>Joining ' + JOIN.host.replace(/[<>&]/g, '') + '’s game</b> using your own copy of the game file. Nothing is streamed: only button presses are exchanged, so it feels much more responsive.';
+  $('biosBtn').style.display = '';
+  const bar = document.createElement('div'); bar.id = 'gstat'; bar.innerHTML = '<span>Waiting for the game to load…</span> <b id="gping"></b> <i id="gsync"></i> <button id="gre" class="sec" title="Ask the host to line your game up with theirs">Re-sync</button> <button id="gleave" class="sec">Leave</button>';
+  document.body.append(bar);
+  $('gre').onclick = () => { if (gdc && gdc.readyState === 'open') try { gdc.send('r'); $('gsync').textContent = 'asking…'; } catch (e) {} };
+  $('gleave').onclick = () => { send(JOIN.host, 'game-leave', { sid: JOIN.sid }); window.close(); };
+  addEventListener('pagehide', () => { send(JOIN.host, 'game-leave', { sid: JOIN.sid }); });
+  setInterval(() => { if (lastSync) $('gsync').textContent = 'synced ' + Math.round((Date.now() - lastSync) / 1000) + ' s ago'; }, 1000);
+}
+
+/* ---------- messages from the chat window ---------- */
+if (bridge) {
+  bridge.onMessage(m => {
+    if (!m || typeof m.k !== 'string') return;
+    switch (m.k) {
+      case 'users': myName = String(m.me || ''); chatUsers = Array.isArray(m.users) ? m.users.map(u => String(u.n)).filter(n => n && n !== myName) : []; for (const n of [...peers.keys()]) if (!chatUsers.includes(n)) { /* they may have switched rooms; their stream keeps going */ } render(); break;
+      case 'game-accept': onAccept(m.from, m.d); break;
+      case 'game-watch': onWatch(m.from); break;
+      case 'game-decline': if (pending.has(m.from)) { clearTimeout(pending.get(m.from)); pending.delete(m.from); declined.add(m.from); say(m.from + ((m.d && m.d.reason === 'busy') ? ' is already in a game.' : ' declined.')); render(); } break;
+      case 'game-answer': onAnswer(m.from, m.d); break;
+      case 'game-gice': onIce(m.from, m.d); break;
+      case 'game-leave': dropPeer(m.from, 'left'); break;
+      case 'game-offer': if (JOIN) guestOffer(m.from, m.d); break;
+      case 'game-hice': if (JOIN && m.from === JOIN.host && m.d && m.d.c) { if (gready) gpc.addIceCandidate(m.d.c).catch(() => {}); else gq.push(m.d.c); } break;
+      case 'game-end': if (JOIN && m.from === JOIN.host) { gstat((m.d && m.d.reason) || 'The host ended the game.', 'bad'); try { gpc && gpc.close(); } catch (e) {} } break;
+    }
+  });
+  bridge.send({ k: 'need-users' });
+} else {
+  $('foot').textContent = 'This page must be opened from the chat app (Games button).';
+}
+addEventListener('pagehide', () => { for (const n of [...peers.keys()]) send(n, 'game-end', { sid, reason: 'The host closed the game.' }); });
+
+/* ---------- side panel ---------- */
+$('maxSel').onchange = () => {
+  const v = +$('maxSel').value;
+  if (v < playerCount() + 1) { say('Remove a player first (kick) before lowering the limit.'); $('maxSel').value = String(maxPlayers); return; }
+  maxPlayers = v; for (const e of peers.values()) { /* guests learn the new max on the next renegotiation */ } render();
+};
+$('toggle').onclick = () => { $('side').classList.toggle('hide'); };
+function el(tag, cls, text) { const x = document.createElement(tag); if (cls) x.className = cls; if (text != null) x.textContent = text; return x; }
+function render() {
+  const slots = $('slots'); slots.textContent = '';
+  const byslot = {}; for (const e of peers.values()) byslot[e.slot] = e;
+  for (let i = 0; i < maxPlayers; i++) {
+    const r = el('div', 'slot' + (i === 0 || byslot[i] ? '' : ' empty'));
+    r.append(el('div', 'pn', 'P' + (i + 1)));
+    const nm = el('div', 'nm');
+    if (i === 0) { nm.textContent = (myName || 'You') + ' (host)'; }
+    else if (byslot[i]) { nm.textContent = byslot[i].name; const sm = el('small', '', byslot[i].state === 'playing' ? (byslot[i].local ? 'own copy' : 'playing') : 'connecting…'); nm.append(sm); }
+    else nm.textContent = 'Open';
+    r.append(nm);
+    if (byslot[i]) { const b = el('button', 'sec', 'Kick'); b.onclick = () => dropPeer(byslot[i].name, 'kicked', true); r.append(b); }
+    slots.append(r);
+  }
+  const wl = $('watchers'); wl.textContent = '';
+  const ws_ = [...peers.values()].filter(e => e.watch);
+  if (!ws_.length) wl.append(el('div', 'note', 'Anyone in the chat room can watch from their user menu (Watch Game). Nobody is watching yet.'));
+  for (const e of ws_) { const r = el('div', 'urow'); r.append(el('div', 'nm', e.name + (e.state === 'playing' ? '' : ' …'))); const b = el('button', 'sec', 'Remove'); b.onclick = () => dropPeer(e.name, 'removed', true); r.append(b); wl.append(r); }
+  const inv = $('inv'); inv.textContent = '';
+  if (!started) { inv.append(el('div', 'note', 'Load a game first, then you can invite people.')); return; }
+  const full = playerCount() + pending.size >= maxPlayers - 1;
+  const list = chatUsers.filter(n => !peers.has(n));
+  if (!list.length) inv.append(el('div', 'note', 'Nobody else is in this chat room right now.'));
+  for (const n of list) {
+    const r = el('div', 'urow'); r.append(el('div', 'nm', n));
+    const b = el('button', pending.has(n) ? 'sec' : '', pending.has(n) ? 'Invited…' : declined.has(n) ? 'Invite again' : 'Invite');
+    b.disabled = pending.has(n) || (full && !pending.has(n));
+    b.onclick = () => invite(n);
+    r.append(b); inv.append(r);
+  }
+}
+$('refUsers').onclick = () => bridge.send({ k: 'need-users' });
+render();
+applyVol();
+</script>
+</body>
+</html>
